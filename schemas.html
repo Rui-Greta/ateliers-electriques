@@ -58,12 +58,12 @@ body.nopal .pal,body.noside .side{display:none}
 .mm{background:var(--acc);color:var(--acc-ink);border-radius:18px;padding:14px;box-shadow:inset 0 -6px 0 #0002,0 8px 20px -10px #0007;border:2px solid #c99d0c}
 .mm h2{font-size:14px;margin:0 0 8px;display:flex;justify-content:space-between}
 .lcd{background:#b8c6a3;border-radius:8px;padding:8px 12px 6px;box-shadow:inset 0 2px 6px #0006;font-family:'Share Tech Mono',monospace;color:#18210f}
-.lcd .big{display:flex;justify-content:flex-end;align-items:baseline;gap:8px}
+.lcd .big{display:flex;justify-content:flex-end;align-items:baseline;gap:8px}#lcdb{margin-right:auto;font-size:15px;font-weight:700;align-self:center}
 #lcdv{font-size:clamp(34px,4vw,44px);line-height:1.05}
 #lcdu{font-size:20px;min-width:44px}
 .lcdn{font:12.5px/1.3 var(--f);min-height:34px;color:#26331a}
-.fn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
-.fn button{background:#262626;color:#f5f5f5;border-color:#111;font-weight:600}
+.fn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.fn button{white-space:nowrap;padding:6px 4px;background:#262626;color:#f5f5f5;border-color:#111;font-weight:600}
 .fn button.on{background:#fff;color:#111}
 .probes{font-size:13px;margin-top:8px;display:grid;gap:3px}
 .probes b{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
@@ -124,9 +124,10 @@ body.stu .tonly{display:none}body:not(.stu) .sonly{display:none}
   <aside class="side">
     <section class="mm">
       <h2><span>Multimètre <span id="mmmode" style="font-weight:400"></span></span><button id="mmtog" aria-expanded="true" title="Réduire / agrandir le multimètre">Réduire</button></h2>
-      <div class="lcd"><div class="big"><span id="lcdv">– – –</span><span id="lcdu">V</span></div><div class="lcdn" id="lcdn"></div></div>
-      <div class="fn" id="fn"><button data-fn="V">V</button><button data-fn="R">Ω</button><button data-fn="A">A pince</button></div>
+      <div class="lcd"><div class="big"><span id="lcdb" aria-live="polite"></span><span id="lcdv">– – –</span><span id="lcdu">V</span></div><div class="lcdn" id="lcdn"></div></div>
+      <div class="fn" id="fn"><button data-fn="V">V</button><button data-fn="R">Ω</button><button data-fn="C" title="Continuité (bip sonore si R ≤ 40 Ω, hors tension)" aria-label="Continuité">•)))</button><button data-fn="A">A pince</button></div>
       <div class="probes" id="probes"></div>
+      <label class="chk small" style="margin-top:6px;color:inherit"><input type="checkbox" id="snd" checked> Bip sonore</label>
       <div class="row"><button id="clrp">Retirer les pointes</button><button id="note">Noter la mesure</button></div>
     </section>
     <section class="card" id="props"></section>
@@ -385,9 +386,11 @@ function meter(){
   if(!m.red||!m.black)return{v:'– – –',u:m.fn==='V'?'V':'Ω',n:'Mode Mesurer : cliquez sur une borne pour la pointe noire (COM), puis une autre pour la pointe rouge (V Ω).'};
   const dv=nv(R,m.red)-nv(R,m.black),pts=`${tname(m.red)} → ${tname(m.black)}`;
   if(m.fn==='V'){const ac=anyOn('src_ac');let x=ac?Math.abs(dv):dv;if(Math.abs(x)<0.005)x=0;const[v,u]=fmt(x,'V');return{v,u:u+(ac?'~':'⎓'),n:pts,txt:`U ${pts}`}}
-  if(Math.abs(dv)>0.5)return{v:'Err',u:'Ω',n:'Tension présente entre les pointes : consignez (mettez hors tension) avant de mesurer une résistance.',txt:null};
+  const live=anyOn('src_ac')||anyOn('src_dc')||Math.abs(nv(R,m.red))>25||Math.abs(nv(R,m.black))>25;if(live||Math.abs(dv)>0.5)return{v:'Err',u:'Ω',n:`Installation sous tension : consignez (coupez l'arrivée ou la source) avant de ${m.fn==='C'?'tester la continuité':'mesurer une résistance'}.`,txt:null};
   const Rb=build(true,[m.red,m.black,1e-3]);const r=(nv(Rb,m.red)-nv(Rb,m.black))/1e-3;
-  const warn=(anyOn('src_ac')||anyOn('src_dc'))?' · Attention : installation sous tension, mesure non conforme.':'';
+  const warn='';
+  if(m.fn==='C'){const ok=r<=40;if(r>600)return{v:'OL',u:'Ω',n:pts+' · pas de continuité'+warn,txt:`Continuité ${pts}`,cont:false};const[v,u]=fmt(Math.max(0,r),'Ω');
+    return{v,u,n:pts+(ok?' · continuité : bip':' · résistance trop élevée, pas de bip')+warn,txt:`Continuité ${pts}`,cont:ok,beep:ok?m.red+'|'+m.black:null}}
   if(r>4e7)return{v:'OL',u:'Ω',n:pts+warn,txt:`R ${pts}`};const[v,u]=fmt(Math.max(0,r),'Ω');return{v,u,n:pts+warn,txt:`R ${pts}`};
 }
 const wname=id=>{const w=wById(id);return w?`conducteur ${tname(w.a)} ↔ ${tname(w.b)}`:''};
@@ -454,7 +457,9 @@ function renderSheet(){
 }
 
 /* ---------- panneaux ---------- */
-function renderMeter(){const r=meter();$('lcdv').textContent=r.v;$('lcdu').textContent=r.u;$('lcdn').textContent=r.n;return r}
+function beep(){if(!$('snd').checked)return;try{const a=U.ac||(U.ac=new(window.AudioContext||window.webkitAudioContext)());if(a.state==='suspended')a.resume();const o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.value=2700;g.gain.value=0.04;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+0.4)}catch{}}
+function renderMeter(){const r=meter();$('lcdv').textContent=r.v;$('lcdu').textContent=r.u;$('lcdn').textContent=r.n;$('lcdb').textContent=r.cont?'•))) BIP':'';
+  if(r.beep&&r.beep!==U.lastBeep)beep();U.lastBeep=r.beep||null;return r}
 function renderSide(){
   document.body.classList.toggle('stu',U.role==='stu');
   $('role').textContent=U.role==='stu'?'Mode étudiant':'Mode formateur';
@@ -609,7 +614,7 @@ if(innerWidth<=900&&innerHeight<600){document.querySelector('.mm').classList.add
 $('mmtog').onclick=()=>{const m=document.querySelector('.mm'),mn=m.classList.toggle('min');$('mmtog').textContent=mn?'Agrandir':'Réduire';$('mmtog').setAttribute('aria-expanded',String(!mn))};
 $('sheet').addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();zoomBy(e.deltaY<0?1.1:1/1.1)},{passive:false});
 $('clrp').onclick=()=>{U.meter.red=U.meter.black=U.meter.clamp=null;render()};
-$('note').onclick=()=>{const r=meter();if(!r.txt){addLog('Rien à noter : placez d\'abord les pointes ou la pince.');render();return}U.rel.push({t:r.txt,v:`${r.v} ${r.u}`,c:stateDesc()});render()};
+$('note').onclick=()=>{const r=meter();if(!r.txt){addLog('Rien à noter : placez d\'abord les pointes ou la pince.');render();return}U.rel.push({t:r.txt,v:`${r.v} ${r.u}${U.meter.fn==='C'?(r.cont?' · bip':' · pas de bip'):''}`,c:stateDesc()});render()};
 $('role').onclick=()=>{if(U.role==='stu')toForm(document.getElementById('pin2')?.value||'');else toStu()};
 function toStu(){U.role='stu';U.lockHash=S.pinHash||'';hist=[];U.sel=null;U.diag={pick:false,target:null,tries:0,fb:null};if(S.locked&&U.mode==='edit')U.mode='op';update()}
 function toForm(code){if(U.lockHash&&hpin(code)!==U.lockHash){U.diag.fb=['bad','Code formateur incorrect.'];render();return}U.role='form';U.lockHash='';U.diag.fb=null;render();save()}
