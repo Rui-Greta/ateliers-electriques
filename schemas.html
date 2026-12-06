@@ -386,13 +386,19 @@ function meter(){
   if(!m.red||!m.black)return{v:'– – –',u:m.fn==='V'?'V':'Ω',n:'Mode Mesurer : cliquez sur une borne pour la pointe noire (COM), puis une autre pour la pointe rouge (V Ω).'};
   const dv=nv(R,m.red)-nv(R,m.black),pts=`${tname(m.red)} → ${tname(m.black)}`;
   if(m.fn==='V'){const ac=anyOn('src_ac');let x=ac?Math.abs(dv):dv;if(Math.abs(x)<0.005)x=0;const[v,u]=fmt(x,'V');return{v,u:u+(ac?'~':'⎓'),n:pts,txt:`U ${pts}`}}
-  const live=anyOn('src_ac')||anyOn('src_dc')||Math.abs(nv(R,m.red))>25||Math.abs(nv(R,m.black))>25;if(live||Math.abs(dv)>0.5)return{v:'Err',u:'Ω',n:`Installation sous tension : consignez (coupez l'arrivée ou la source) avant de ${m.fn==='C'?'tester la continuité':'mesurer une résistance'}.`,txt:null};
+  const live=liveAt([m.red,m.black],R);if(live||Math.abs(dv)>0.5)return{v:'Err',u:'Ω',n:`Circuit sous tension : consignez (ouvrez sa protection ou coupez l'arrivée) avant de ${m.fn==='C'?'tester la continuité':'mesurer une résistance'}.`,txt:null};
   const Rb=build(true,[m.red,m.black,1e-3]);const r=(nv(Rb,m.red)-nv(Rb,m.black))/1e-3;
   const warn='';
   if(m.fn==='C'){const ok=r<=40;if(r>600)return{v:'OL',u:'Ω',n:pts+' · pas de continuité'+warn,txt:`Continuité ${pts}`,cont:false};const[v,u]=fmt(Math.max(0,r),'Ω');
     return{v,u,n:pts+(ok?' · continuité : bip':' · résistance trop élevée, pas de bip')+warn,txt:`Continuité ${pts}`,cont:ok,beep:ok?m.red+'|'+m.black:null}}
   if(r>4e7)return{v:'OL',u:'Ω',n:pts+warn,txt:`R ${pts}`};const[v,u]=fmt(Math.max(0,r),'Ω');return{v,u,n:pts+warn,txt:`R ${pts}`};
 }
+/* consignation : le circuit relié aux pointes (hors sources) a-t-il un point à plus de 25 V ? */
+function liveAt(keys,R){const g=build(true),rev=[];for(const[k,i]of g.idx)rev[i]=k;const adj=new Map();
+  for(const b of g.br){if(b.src||b.g<=1e-6)continue;for(const[x,y]of[[b.a,b.b],[b.b,b.a]]){if(!adj.has(x))adj.set(x,[]);adj.get(x).push(y)}}
+  const seen=new Set(),st=keys.map(k=>g.idx.get(k)).filter(i=>i!==undefined);
+  while(st.length){const i=st.pop();if(seen.has(i))continue;seen.add(i);if(i&&Math.abs(nv(R,rev[i]))>25)return true;for(const j of adj.get(i)||[])if(!seen.has(j))st.push(j)}
+  return false}
 const wname=id=>{const w=wById(id);return w?`conducteur ${tname(w.a)} ↔ ${tname(w.b)}`:''};
 
 /* ---------- rendu de la feuille ---------- */
