@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ateliers électriques</title>
+<style>
+  :root{--ink:#1d2430;--muted:#5a6475;--line:#d6dbe3;--accent:#c2410c;--bg:#f6f4ef}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+  main{max-width:760px;margin:0 auto;padding:48px 20px}
+  h1{font-size:1.8rem;margin:0 0 6px}
+  p.lead{color:var(--muted);margin:0 0 32px}
+  .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+  a.card{display:block;background:#fff;border:1px solid var(--line);border-radius:10px;padding:22px;text-decoration:none;color:inherit;transition:border-color .15s,transform .15s}
+  a.card:hover,a.card:focus-visible{border-color:var(--accent);transform:translateY(-2px);outline:none}
+  a.card h2{margin:0 0 8px;font-size:1.15rem}
+  a.card p{margin:0;color:var(--muted);font-size:.95rem}
+  a.card span{display:inline-block;margin-top:14px;color:var(--accent);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <h1>Ateliers électriques</h1>
+  <p class="lead">Outils de travaux pratiques : conception de schémas, simulation, mesures et dépannage.</p>
+  <div class="grid">
+    <a class="card" href="schemas.html">
+      <h2>Atelier schémas électriques</h2>
+      <p>Dessiner un schéma, le mettre sous tension, faire des relevés au multimètre et à la pince.</p>
+      <span>Ouvrir →</span>
+    </a>
+    <a class="card" href="depannage.html">
+      <h2>Atelier dépannage électrique</h2>
+      <p>Retrouver une panne cachée dans une installation à l'aide de mesures, puis la corriger.</p>
+      <span>Ouvrir →</span>
+    </a>
+  </div>
+</main>
+</body>
+</html>

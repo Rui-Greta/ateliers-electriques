@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelier schémas électriques</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+#mmtog{display:none;min-height:0;padding:0 8px;font-size:13px;background:#fff8;border-color:#0003;border-radius:6px}
+/* VOICE: atelier de TP, précis et calme, comme une paillasse d'électricien.
+   IDEA: une feuille de schéma normalisée posée sur l'établi, à côté d'un vrai multimètre.
+   PICTURE: la feuille quadrillée elle-même, avec symboles NF EN 60617 et conducteurs aux couleurs de la charte.
+   COLOUR and TYPE: établi gris chaud, papier blanc, multimètre jaune de chantier ; IBM Plex Sans, afficheur Share Tech Mono.
+   LAYOUT: palette à gauche, feuille au centre, multimètre et panneaux à droite ; empilés sous 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#e6e3dc,#18191b);--panel:light-dark(#f7f6f2,#232427);--ink:light-dark(#1b1b1b,#ecebe7);--mute:light-dark(#5d5b55,#a9a7a0);--line:light-dark(#cfcbc1,#3a3b3f);--acc:#f2c21b;--acc-ink:#1b1b1b;--paper:#fdfdfb;--f:'IBM Plex Sans',system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--f);overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:36px;padding:6px 12px;border:1px solid var(--line);background:var(--panel);border-radius:8px;cursor:pointer}
+button:hover{border-color:var(--mute)}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.pri{background:var(--acc);color:var(--acc-ink);border-color:#c99d0c;font-weight:600}
+input,select,textarea{background:light-dark(#fff,#1b1c1f);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:16px}
+textarea{width:100%;resize:vertical}
+.top{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
+.top button{padding:5px 10px;min-height:34px}.top .seg button{min-height:34px}
+.top h1{font-size:16px;margin:0 8px 0 0;font-weight:600;white-space:nowrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:38px}
+.seg button+button{border-left:1px solid var(--line)}
+.top .sp{flex:1}
+.chk{display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.wrap{display:flex;gap:10px;padding:8px 10px;align-items:flex-start}
+body.nopal .pal,body.noside .side{display:none}
+.pal{flex:0 0 132px;display:flex;flex-direction:column;gap:3px;position:sticky;top:64px;max-height:calc(100vh - 72px);overflow:auto}
+.pal h3{font-size:12px;color:var(--mute);margin:10px 0 2px;font-weight:500}
+.pal button{flex:none;display:flex;align-items:center;gap:6px;text-align:left;padding:3px 5px;font-size:12.5px;line-height:1.2;min-height:40px}
+.pal svg{width:38px;height:28px;flex:none;background:var(--paper);border-radius:4px}
+.sheetwrap{flex:1 1 0;display:flex;flex-direction:column;gap:6px}
+.hint{font-size:13.5px;color:var(--mute);min-height:20px}
+.sheet{overflow:auto;border-radius:6px;box-shadow:0 1px 0 #0002,0 10px 30px -12px #0005;background:var(--paper);}
+.sheet svg{display:block;touch-action:none;user-select:none}
+.log{font-size:13.5px;display:flex;flex-direction:column;gap:3px}
+.log div{padding:6px 10px;border-radius:6px;background:light-dark(#fff3cd,#3b3216);border-left:3px solid #d99a00}
+.log div.ok{background:light-dark(#e6f3e6,#1d3020);border-color:#2e8b3a}
+.side{flex:0 0 290px;display:flex;flex-direction:column;gap:10px;position:sticky;top:64px;max-height:calc(100vh - 72px);overflow:auto}
+.hint b{color:var(--ink);font-family:'Share Tech Mono',monospace;font-size:15px;margin-right:8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.card h2{font-size:15px;margin:0 0 8px;font-weight:600}
+.card .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.fld{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px;align-items:center;margin:6px 0;font-size:14px}
+.fld input,.fld select{width:100%}
+.small{font-size:13px;color:var(--mute)}
+/* multimètre */
+.mm{background:var(--acc);color:var(--acc-ink);border-radius:18px;padding:14px;box-shadow:inset 0 -6px 0 #0002,0 8px 20px -10px #0007;border:2px solid #c99d0c}
+.mm h2{font-size:14px;margin:0 0 8px;display:flex;justify-content:space-between}
+.lcd{background:#b8c6a3;border-radius:8px;padding:8px 12px 6px;box-shadow:inset 0 2px 6px #0006;font-family:'Share Tech Mono',monospace;color:#18210f}
+.lcd .big{display:flex;justify-content:flex-end;align-items:baseline;gap:8px}
+#lcdv{font-size:clamp(34px,4vw,44px);line-height:1.05}
+#lcdu{font-size:20px;min-width:44px}
+.lcdn{font:12.5px/1.3 var(--f);min-height:34px;color:#26331a}
+.fn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.fn button{background:#262626;color:#f5f5f5;border-color:#111;font-weight:600}
+.fn button.on{background:#fff;color:#111}
+.probes{font-size:13px;margin-top:8px;display:grid;gap:3px}
+.probes b{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.mm .row button{background:#fff8;border-color:#0003}
+table{border-collapse:collapse;width:100%;font-size:13px}
+td,th{padding:4px 5px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fb{padding:8px 10px;border-radius:6px;margin-top:8px;font-size:14px}
+.fb.good{background:light-dark(#e6f3e6,#1d3020)}.fb.bad{background:light-dark(#fbe4e4,#3a1d1d)}
+.consigne{white-space:pre-wrap;background:light-dark(#fff,#1b1c1f);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:14px}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:10px;background:var(--ink);color:var(--bg)}
+.exl{display:grid;gap:5px}.exl button{text-align:left;font-size:13.5px}
+body.stu .tonly{display:none}body:not(.stu) .sonly{display:none}
+/* feuille */
+.sym :is(line,path,rect,circle,polyline,ellipse){stroke:#151515;stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.sym .rt{fill:#fff}
+.sym text,.lab{fill:#151515;font:12px var(--f);stroke:none}
+.wire{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.hitw{fill:none;stroke:transparent;stroke-width:12;cursor:pointer}
+.flow{fill:none;stroke:#ffd23a;stroke-width:2.2;stroke-dasharray:3 11;animation:fl .7s linear infinite;pointer-events:none}
+@keyframes fl{to{stroke-dashoffset:-14}}
+@media (prefers-reduced-motion:reduce){.flow{animation:none}}
+.term{fill:#fff;stroke:#777;stroke-width:1;cursor:crosshair}
+.term:hover{fill:var(--acc);stroke:#111;r:6}
+.sym .hitc{fill:transparent;stroke:none;cursor:pointer}
+.op .hitc{cursor:pointer}
+@media(max-width:900px){.mm{position:fixed;right:8px;bottom:8px;width:min(270px,calc(100vw - 16px));z-index:20;padding:9px 10px;border-radius:14px}
+ .mm h2{margin-bottom:5px}#lcdv{font-size:30px}.mm .fn{margin-top:6px}.mm .fn button,.mm .row button{min-height:30px;padding:3px 8px}
+ .mm.min .probes,.mm.min .row,.mm.min .lcdn{display:none}.mm.min #lcdv{font-size:24px}.mm.min .lcd{padding:4px 10px 3px}.side{padding-bottom:230px}.mm #mmtog{display:inline-block}.hint{font-size:12.5px;line-height:1.3}}
+@media(max-height:520px){.top{position:static}.pal,.side{top:8px;max-height:calc(100vh - 16px)}}
+@media(max-width:900px){.wrap{flex-direction:column;align-items:stretch}.pal{position:static;flex:none;flex-direction:row;overflow-x:auto;max-height:none}.pal h3{display:none}.pal button{flex:none}.side{position:static;flex:none;max-height:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Atelier schémas</h1>
+  <div class="seg" id="modes">
+    <button data-mode="edit" title="Placer, déplacer, câbler (touche 1)">Câbler</button>
+    <button data-mode="op" title="Manœuvrer interrupteurs, BP, disjoncteurs (touche 2)">Manœuvrer</button>
+    <button data-mode="mes" title="Multimètre (touche 3)">Mesurer</button>
+  </div>
+  <button id="undo" title="Ctrl+Z">Annuler</button>
+  <button id="rot" title="Touche R">Tourner</button>
+  <button id="del" title="Touche Suppr">Supprimer</button>
+  <label class="chk"><input type="checkbox" id="anim"> Voir le courant</label>
+  <span class="sp"></span>
+  <button id="tpal" title="Afficher / masquer la palette">Palette</button><button id="tside" title="Afficher / masquer le multimètre et les panneaux">Panneaux</button><button id="zo" aria-label="Dézoomer">−</button><button id="zfit" title="Ajuster le schéma à la fenêtre (touche F)">Ajuster</button><button id="zi" aria-label="Zoomer">+</button>
+  <button id="fs" title="Afficher l'atelier sur tout l'écran">Plein écran</button>
+  <button id="role"></button>
+</header>
+<main class="wrap">
+  <aside class="pal" id="pal"></aside>
+  <section class="sheetwrap">
+    <div class="hint" id="hint"></div>
+    <div class="sheet" id="sheet"><svg id="svg"></svg></div>
+    <div class="log" id="log"></div>
+  </section>
+  <aside class="side">
+    <section class="mm">
+      <h2><span>Multimètre <span id="mmmode" style="font-weight:400"></span></span><button id="mmtog" aria-expanded="true" title="Réduire / agrandir le multimètre">Réduire</button></h2>
+      <div class="lcd"><div class="big"><span id="lcdv">– – –</span><span id="lcdu">V</span></div><div class="lcdn" id="lcdn"></div></div>
+      <div class="fn" id="fn"><button data-fn="V">V</button><button data-fn="R">Ω</button><button data-fn="A">A pince</button></div>
+      <div class="probes" id="probes"></div>
+      <div class="row"><button id="clrp">Retirer les pointes</button><button id="note">Noter la mesure</button></div>
+    </section>
+    <section class="card" id="props"></section>
+    <section class="card" id="exo"></section>
+    <section class="card" id="rel"></section>
+    <section class="card" id="file">
+      <h2>Exemples et fichiers</h2>
+      <div class="exl" id="exl"></div>
+      <div class="row"><button id="new">Nouveau schéma vide</button></div>
+      <details style="margin-top:10px"><summary>Exporter / importer (JSON)</summary>
+        <p class="small">Copiez le texte pour l'envoyer ou le conserver. Pour ouvrir un schéma, collez son texte ou choisissez un fichier .json.</p>
+        <div class="row"><button id="exp">Copier le schéma</button></div>
+        <textarea id="io" rows="4" placeholder="Collez ici le texte d'un schéma"></textarea>
+        <div class="row"><button id="imp">Charger le texte</button><input type="file" id="fileIn" accept=".json,application/json"></div>
+      </details>
+    </section>
+  </aside>
+</main>
+<script>
+{
+const G=20;let W=48,H=32;const RW=0.002, GMIN=1e-9;
+const COL={phase:'#b22222',neutre:'#1f5fbf',pe:'#2e8b3a',navette:'#7a3fb0',autre:'#555555'};
+const COLN={phase:'Phase / commande',neutre:'Neutre',pe:'PE (terre)',navette:'Navette',autre:'Autre'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const fr=(x,d)=>x.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const $=id=>document.getElementById(id);
+const ln=(x1,y1,x2,y2,a='')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${a}/>`;
+const ci=(x,y,r,a='')=>`<circle cx="${x}" cy="${y}" r="${r}" ${a}/>`;
+const pa=(d,a='')=>`<path d="${d}" ${a}/>`;
+const tx=(x,y,s,a='')=>`<text x="${x}" y="${y}" text-anchor="middle" ${a}>${s}</text>`;
+const RT=(x,y)=>ci(x,y,3.5,'class="rt"');
+const DASH='stroke-dasharray="4 3"';
+
+function contact(closed,o={}){
+  let s='',px,py;
+  if(o.round){s+=ln(0,0,10.5,0)+RT(14,0)+RT(46,0)+ln(49.5,0,60,0);px=17;py=-1.5}
+  else{s+=ln(0,0,16,0)+ln(44,0,60,0);px=16;py=0}
+  let e;
+  if(o.nf){const hx=o.round?46:44;s+=pa(`M${hx} ${o.round?-3.5:0}V-11H${hx-6}`);e=closed?[hx+3,-12]:[hx-3,-24]}
+  else e=closed?[o.round?43:44,-3]:[42,-17];
+  s+=ln(px,py,e[0],e[1]);
+  if(o.bp){const mx=(px+e[0])/2,my=(py+e[1])/2,top=o.nf?-30:-25;s+=ln(mx,my,mx,top+4,DASH)+pa(`M${mx-8} ${top+5}V${top}H${mx+8}V${top+5}`)}
+  return s;
+}
+const gr=c=>1/(RW+(c.fault==='res'?(+c.faultR||0):0));
+const TCOL={...COL,noir:'#151515',gris:'#777777'};
+const kmClosed=c=>c.fault==='short'||(c.fault!=='stuckOpen'&&(c.st.mode==='I'||(c.st.mode!=='0'&&c.st.en)));
+const coilEn=lab=>{if(!S)return false;const k=S.comps.find(x=>x.type==='bobine'&&x.label===lab);return !!(k&&k.st.en)};
+
+/* ---------- bibliothèque de composants (symboles d'après la charte TP EEB) ---------- */
+const T={
+ src_ac:{name:'Réseau 230 V ~',pfx:'',terms:[[4,1,'L'],[4,2,'N'],[4,3,'PE']],bbox:[0,0,4,4],lab:[1.5,-0.6],props:{U:230},st:{on:true},op:1,
+  draw:c=>`<rect x="0" y="0" width="60" height="80" rx="4" style="fill:#fff"/>`+tx(30,38,'~','style="font-size:26px"')+tx(30,58,`${c.props.U} V`)+
+   ln(60,20,80,20,`style="stroke:${COL.phase}"`)+ln(60,40,80,40,`style="stroke:${COL.neutre}"`)+ln(60,60,80,60,`style="stroke:${COL.pe}"`)+
+   tx(70,15,'L','style="font-size:10px"')+tx(70,35,'N','style="font-size:10px"')+tx(70,55,'PE','style="font-size:10px"')+
+   ci(12,12,5,`style="fill:${c.st.on?'#2e8b3a':'#aaa'}"`)+tx(30,96,c.st.on?'sous tension':'hors tension',`style="font-size:10px;fill:${c.st.on?'#2e8b3a':'#777'}"`),
+  model:(c,a,ohm)=>{if(ohm||!c.st.on)return;a.v(0,1,+c.props.U,20);a.r(1,'E',1,'earth');a.r(2,'E',1/30,'earth')}},
+ src_dc:{name:'Alimentation 24 V ⎓',pfx:'G',terms:[[4,1,'+'],[4,2,'−']],bbox:[0,0,4,3],lab:[1.5,-0.6],props:{U:24},st:{on:true},op:1,
+  draw:c=>`<rect x="0" y="0" width="60" height="60" rx="4" style="fill:#fff"/>`+tx(30,32,'⎓','style="font-size:20px"')+tx(30,50,`${c.props.U} V`)+
+   ln(60,20,80,20,`style="stroke:${COL.phase}"`)+ln(60,40,80,40,`style="stroke:${COL.neutre}"`)+tx(70,15,'+','style="font-size:11px"')+tx(70,35,'−','style="font-size:11px"')+
+   ci(12,12,5,`style="fill:${c.st.on?'#2e8b3a':'#aaa'}"`),
+  model:(c,a,ohm)=>{if(ohm||!c.st.on)return;a.v(0,1,+c.props.U,20)}},
+ disj2:{name:'Disjoncteur 1P+N',pfx:'Q',terms:[[0,0,'L amont'],[4,0,'L aval'],[0,2,'N amont'],[4,2,'N aval']],bbox:[0,-1.2,4,2.6],lab:[0.3,-1.7],anc:'start',props:{In:10,fn:''},st:{closed:true,tripped:false},op:1,
+  faults:[['openL','Pôle phase coupé (ne ferme plus)'],['openN','Pôle neutre coupé'],['res','Mauvais contact sur le pôle phase']],
+  draw:c=>{const k=c.st.closed&&!c.st.tripped;let s='';for(const y of[0,40]){s+=ln(0,y,22,y)+(k?ln(22,y,56,y-4):ln(22,y,52,y-18))+ln(58,y,80,y)+ln(53,y-5,63,y+5)+ln(53,y+5,63,y-5)}
+   s+=ln(37,k?-2:-9,37,k?38:31,`${DASH} style="stroke:#888"`);if(c.st.tripped)s+=tx(40,62,'déclenché','style="fill:#b22222;font-size:11px"');return s},
+  model:(c,a)=>{if(!c.st.closed||c.st.tripped)return;if(c.fault!=='openL')a.r(0,1,gr(c));if(c.fault!=='openN')a.r(2,3,1/RW)}},
+ disj:{name:'Disjoncteur 1 pôle',pfx:'Q',terms:[[0,0,'1'],[4,0,'2']],bbox:[0,-1.2,4,0.6],lab:[2,-1.6],props:{In:10},st:{closed:true,tripped:false},op:1,
+  faults:[['open','Pôle coupé (ne ferme plus)'],['res','Mauvais contact']],
+  draw:c=>{const k=c.st.closed&&!c.st.tripped;return ln(0,0,22,0)+(k?ln(22,0,56,-4):ln(22,0,52,-18))+ln(58,0,80,0)+ln(53,-5,63,5)+ln(53,5,63,-5)+(c.st.tripped?tx(40,20,'déclenché','style="fill:#b22222;font-size:11px"'):'')},
+  model:(c,a)=>{if(c.st.closed&&!c.st.tripped&&c.fault!=='open')a.r(0,1,gr(c))}},
+ fus:{name:'Fusible',pfx:'FU',terms:[[0,0,'1'],[3,0,'2']],bbox:[0,-0.6,3,0.6],lab:[1.5,-1],props:{In:10},st:{blown:false},op:1,
+  faults:[['open','Fusible fondu (aspect intact)']],
+  draw:c=>`<rect x="15" y="-6" width="30" height="12"/>`+(c.st.blown?ln(0,0,26,0)+ln(34,0,60,0)+tx(30,22,'fondu','style="fill:#b22222;font-size:11px"'):ln(0,0,60,0)),
+  model:(c,a)=>{if(!c.st.blown&&c.fault!=='open')a.r(0,1,1/RW)}},
+ inter:{name:'Interrupteur simple',pfx:'S',terms:[[0,0,'1'],[3,0,'2']],bbox:[0,-1,3,0.5],lab:[1.5,1.2],st:{on:false},op:1,
+  faults:[['open','Contact HS (ne ferme plus)'],['short','Contact soudé (toujours fermé)'],['res','Mauvais contact']],
+  draw:c=>contact(c.st.on,{round:1}),
+  model:(c,a)=>{if((c.st.on&&c.fault!=='open')||c.fault==='short')a.r(0,1,gr(c))}},
+ vv:{name:'Va-et-vient',pfx:'S',terms:[[0,0,'commun'],[3,-1,'navette 1'],[3,1,'navette 2']],bbox:[0,-1.4,3,1.4],lab:[1.2,-1.9],st:{pos:1},op:1,
+  faults:[['open','Lame cassée (commun isolé)'],['stuck1','Bloqué en position 1'],['res','Mauvais contact']],
+  draw:c=>ln(0,0,10.5,0)+RT(14,0)+RT(46,-20)+RT(46,20)+ln(49.5,-20,60,-20)+ln(49.5,20,60,20)+ln(17,0,43,c.st.pos===1?-17:17),
+  model:(c,a)=>{if(c.fault==='open')return;a.r(0,c.fault==='stuck1'?1:c.st.pos,gr(c))}},
+ bp:{name:'Bouton-poussoir (NO)',pfx:'S',terms:[[0,0,'1'],[3,0,'2']],bbox:[0,-1.6,3,0.5],lab:[2.7,-1.3],st:{p:false},op:1,
+  faults:[['open','Contact HS (ne ferme plus)'],['short','Contact soudé (toujours fermé)'],['res','Mauvais contact']],
+  draw:c=>contact(c.st.p,{round:1,bp:1}),
+  model:(c,a)=>{if((c.st.p&&c.fault!=='open')||c.fault==='short')a.r(0,1,gr(c))}},
+ bpnf:{name:'Bouton-poussoir (NF)',pfx:'S',terms:[[0,0,'1'],[3,0,'2']],bbox:[0,-1.8,3,0.5],lab:[2.7,-1.5],st:{p:false},op:1,
+  faults:[['open','Contact HS (reste ouvert)'],['short','Contact soudé (n\'ouvre plus)'],['res','Mauvais contact']],
+  draw:c=>contact(!c.st.p,{round:1,bp:1,nf:1}),
+  model:(c,a)=>{if((!c.st.p&&c.fault!=='open')||c.fault==='short')a.r(0,1,gr(c))}},
+ telerupteur:{name:'Télérupteur',pfx:'TL',terms:[[0,0,'A1'],[0,5,'A2'],[3,0,'1'],[3,5,'2']],bbox:[-0.8,-0.3,3.5,5.3],lab:[-1.8,2.6],props:{Un:230},st:{on:false,lastEn:false,en:false},
+  faults:[['open','Bobine coupée'],['stuckOpen','Contact HS (ne ferme plus)'],['short','Contact soudé']],
+  draw:c=>ln(0,0,0,30)+`<rect x="-12" y="30" width="24" height="40" style="fill:${c.st.en?'#ffd9a8':'#fff'}"/>`+pa('M-7 42H0V58H7')+ln(0,70,0,100)+
+   ln(60,0,60,33.5)+RT(60,37)+RT(60,63)+ln(60,66.5,60,100)+ln(59,60,c.st.on?58:47,c.st.on?40.5:42)+ln(12,50,55,50,`${DASH} style="stroke:#888"`)+
+   tx(-20,4,'A1','style="font-size:10px"')+tx(-20,100,'A2','style="font-size:10px"')+tx(70,4,'1','style="font-size:10px"')+tx(70,100,'2','style="font-size:10px"'),
+  model:(c,a)=>{if(c.fault!=='open')a.r(0,1,8/(c.props.Un**2));if((c.st.on&&c.fault!=='stuckOpen')||c.fault==='short')a.r(2,3,1/RW)}},
+ bobine:{name:'Bobine KM / KA',pfx:'KM',terms:[[0,0,'A1'],[3,0,'A2']],bbox:[0,-0.8,3,0.8],lab:[1.5,-1.3],props:{Un:230},st:{en:false},
+  faults:[['open','Bobine coupée'],['short','Bobine en court-circuit']],
+  draw:c=>ln(0,0,18,0)+`<rect x="18" y="-10" width="24" height="20" style="fill:${c.st.en?'#ffd9a8':'#fff'}"/>`+ln(42,0,60,0)+tx(6,-5,'A1','style="font-size:9px"')+tx(54,-5,'A2','style="font-size:9px"'),
+  model:(c,a)=>{if(c.fault==='open')return;a.r(0,1,c.fault==='short'?1/RW:8/(c.props.Un**2))}},
+ contactNO:{name:'Contact KM à fermeture',pfx:'KM',terms:[[0,0,'a'],[3,0,'b']],bbox:[0,-1,3,0.5],lab:[1.5,-1.4],props:{bornes:'13-14'},
+  faults:[['open','Contact HS (ne ferme plus)'],['short','Contact soudé'],['res','Mauvais contact']],
+  draw:c=>contact(coilEn(c.label)),
+  model:(c,a)=>{if((coilEn(c.label)&&c.fault!=='open')||c.fault==='short')a.r(0,1,gr(c))}},
+ contactNF:{name:'Contact KM à ouverture',pfx:'KM',terms:[[0,0,'a'],[3,0,'b']],bbox:[0,-1.4,3,0.5],lab:[1.5,-1.6],props:{bornes:'21-22'},
+  faults:[['open','Contact HS (reste ouvert)'],['short','Contact soudé'],['res','Mauvais contact']],
+  draw:c=>contact(!coilEn(c.label),{nf:1}),
+  model:(c,a)=>{if((!coilEn(c.label)&&c.fault!=='open')||c.fault==='short')a.r(0,1,gr(c))}},
+ lampe:{name:'Point lumineux',pfx:'E',terms:[[0,0,'1'],[4,0,'2'],[2,-2,'PE'],[2,2,'PE']],bbox:[0,-2,4,2],lab:[1,-1.4],props:{P:60,Un:230},
+  faults:[['open','Lampe grillée'],['short','Court-circuit dans la douille'],['iso','Défaut d\'isolement phase–masse']],
+  draw:(c,b)=>{const r=16,d=11.3,h=i=>U.cnt&&U.cnt.get(c.id+':'+i),pe=`style="stroke:${COL.pe};stroke-width:1.2"`;return (b>0.02?ci(40,0,22+10*Math.min(b,1),`style="fill:#ffd23a;stroke:none;opacity:${(0.25+0.35*Math.min(b,1)).toFixed(2)}"`):'')+
+   ln(0,0,24,0)+ci(40,0,r,`style="fill:${b>0.02?`rgba(255,214,60,${Math.min(1,0.3+b).toFixed(2)})`:'#fff'}"`)+ln(40-d,-d,40+d,d)+ln(40-d,d,40+d,-d)+ln(56,0,80,0)+((h(2)||!h(3))?ln(40,-16,40,-40,pe):'')+(h(3)?ln(40,16,40,40,pe):'')},
+  model:(c,a)=>{a.r(2,3,1/RW,'pe');if(c.fault==='iso')a.r(0,2,1/(RW+(+c.faultR||0)),'iso');if(c.fault==='open')return;a.r(0,1,c.fault==='short'?1/RW:c.props.P/(c.props.Un**2))}},
+ prise:{name:'Prise 2P+T',pfx:'X',terms:[[0,0,'L'],[1,0,'N'],[2,0,'PE']],bbox:[-0.8,-3.4,2.6,0.3],lab:[-1.4,-2.6],props:{charge:2000},st:{plug:false},op:1,
+  faults:[['openL','Borne L desserrée / coupée'],['openN','Borne N desserrée / coupée'],['iso','Appareil branché en défaut d\'isolement']],
+  draw:c=>pa('M-8 -50A18 18 0 0 0 28 -50')+ln(-14,-50,44,-50)+ln(0,-35,0,0)+ln(20,-35,20,0)+ln(40,-50,40,0)+
+   (c.st.plug?tx(15,-58,`appareil ${c.props.charge} W branché`,'style="font-size:10px;fill:#2e8b3a"'):''),
+  model:(c,a)=>{if(c.st.plug&&c.props.charge>0&&c.fault!=='openL'&&c.fault!=='openN')a.r(0,1,c.props.charge/230**2);if(c.st.plug&&c.fault==='iso')a.r(0,2,1/(RW+(+c.faultR||0)),'iso')}},
+ moteur:{name:'Moteur (charge)',pfx:'M',terms:[[0,0,'U1'],[4,0,'U2'],[2,-2,'PE']],bbox:[0,-2,4,1.2],lab:[2,1.7],props:{P:750,Un:230},
+  faults:[['open','Enroulement coupé'],['short','Enroulement en court-circuit'],['iso','Défaut d\'isolement phase–masse']],
+  draw:(c,b)=>ln(0,0,22,0)+ci(40,0,18,`style="fill:${b>0.5?'#d9f0d9':'#fff'}"`)+`<g transform="rotate(${-c.rot*90} 40 0)">`+tx(40,2,'M','style="font-size:14px"')+tx(40,12,'1~','style="font-size:8px"')+'</g>'+ln(58,0,80,0)+ln(40,-18,40,-40,`style="stroke:${COL.pe};stroke-width:1.2"`)+
+   (b>0.5?`<path d="M28 -14A18 18 0 0 1 54 -12" style="stroke:#2e8b3a;stroke-width:2"><animateTransform attributeName="transform" type="rotate" from="0 40 0" to="360 40 0" dur="1s" repeatCount="indefinite"/></path>`:''),
+  model:(c,a)=>{if(c.fault==='iso')a.r(0,2,1/(RW+(+c.faultR||0)),'iso');if(c.fault==='open')return;a.r(0,1,c.fault==='short'?1/RW:c.props.P/(c.props.Un**2))}},
+ res:{name:'Résistance',pfx:'R',terms:[[0,0,'1'],[3,0,'2']],bbox:[0,-0.6,3,0.6],lab:[1.5,-1],props:{R:100},
+  faults:[['open','Résistance coupée'],['short','Court-circuit']],
+  draw:c=>ln(0,0,15,0)+`<rect x="15" y="-7" width="30" height="14" style="fill:#fff"/>`+ln(45,0,60,0),
+  model:(c,a)=>{if(c.fault==='open')return;a.r(0,1,c.fault==='short'?1/RW:1/Math.max(1e-3,+c.props.R))}},
+ arr:{name:'Arrivée réseau (L, N ou PE)',pfx:'',terms:[[0,0,'arrivée']],bbox:[-1.4,-0.6,0.4,0.6],lab:[0,0],props:{role:'L'},op:1,
+  draw:c=>ci(0,0,4,'class="rt" style="stroke-width:2"')+`<text x="-8" y="5" text-anchor="end" style="font-size:15px">${esc(c.props.role)}</text>`,
+  model:(c,a)=>{const r=String(c.props.role).toUpperCase();if(['L','N','PE'].includes(r))a.r(0,'#'+r,1/RW,'net')}},
+ idiff:{name:'Interrupteur différentiel',pfx:'Q',terms:[[0,0,'L amont'],[6,0,'L aval'],[0,2,'N amont'],[6,2,'N aval']],bbox:[0,-2.4,6,2.6],lab:[0.5,-2.9],anc:'start',props:{In:40,IDn:30,fn:''},st:{closed:true,tripped:false},op:1,
+  faults:[['openL','Pôle phase coupé'],['openN','Pôle neutre coupé'],['notrip','Différentiel inopérant (ne déclenche plus)']],
+  draw:c=>{const k=c.st.closed&&!c.st.tripped,m=k?-2:-9;let s='';for(const y of[0,40]){s+=ln(0,y,22,y)+(k?ln(22,y,54,y-4):ln(22,y,50,y-18))+ln(56,y,120,y)}
+   s+=ln(36,m,36,m+40,DASH)+`<ellipse cx="88" cy="20" rx="9" ry="32"/>`+pa(`M36 ${m}V-34H88V-12`,DASH);if(c.st.tripped)s+=tx(60,66,'déclenché','style="fill:#b22222;font-size:11px"');return s},
+  model:(c,a)=>{if(!c.st.closed||c.st.tripped)return;if(c.fault!=='openL')a.r(0,1,1/RW);if(c.fault!=='openN')a.r(2,3,1/RW)}},
+ bpl:{name:'BP lumineux (NO)',pfx:'S',terms:[[0,0,'1'],[3,0,'2']],bbox:[0,-1.6,3,1.6],lab:[2.7,-1.3],st:{p:false},op:1,
+  faults:[['open','Contact HS (ne ferme plus)'],['short','Contact soudé'],['vopen','Voyant grillé']],
+  draw:(c,b)=>contact(c.st.p,{round:1,bp:1})+pa('M6 0V22H23')+pa('M37 22H54V0')+ci(30,22,7,`style="fill:${b>0?'#ffd23a':'#fff'}"`)+ln(25,17,35,27)+ln(25,27,35,17)+ci(6,0,1.8,'style="fill:#151515"')+ci(54,0,1.8,'style="fill:#151515"'),
+  model:(c,a)=>{if((c.st.p&&c.fault!=='open')||c.fault==='short')a.r(0,1,1/RW);if(c.fault!=='vopen')a.r(0,1,1/330000,'v')}},
+ minut:{name:'Minuterie (type ELPA 8)',pfx:'T',terms:[[1,0,'L'],[3,0,'3'],[1,7,'N'],[3,7,'4']],bbox:[0,0,4,7],lab:[4.8,3.3],anc:'start',props:{duree:30,ref:'ELPA 8'},st:{until:0},
+  faults:[['stuckOpen','Contact interne HS (ne ferme plus)'],['short','Contact soudé (lampes toujours allumées)'],['nodetect','Électronique HS (ne détecte plus les BP)']],
+  draw:c=>{const now=Date.now(),on=c.st.until>now,rem=on?Math.ceil((c.st.until-now)/1000):0,f='style="font-size:10px"';return `<rect x="0" y="0" width="80" height="140" style="fill:#fff"/>`+RT(20,0)+RT(60,0)+RT(20,140)+RT(60,140)+
+   pa('M20 3.5V26H28')+ln(28,26,on?51:48,on?25:14)+pa('M53 26H60V3.5')+ci(40,72,16)+pa('M40 72V61M40 72L48 76')+tx(20,44,'L',f)+tx(60,44,'3',f)+tx(20,124,'N',f)+tx(60,124,'4',f)+(on?tx(40,104,rem+' s','style="font-size:11px;fill:#2e8b3a"'):'')},
+  model:(c,a)=>{if(c.fault!=='nodetect'){a.r(0,3,1/23000,'sense');a.r(3,2,1/23000,'sense')}if((c.st.until>Date.now()&&c.fault!=='stuckOpen')||c.fault==='short')a.r(0,1,1/RW)}},
+ horloge:{name:'Horloge (type SYN 160 a)',pfx:'IHP',terms:[[1,0,'2'],[4,0,'N'],[1,9,'1'],[4,9,'L']],bbox:[0,0,5,9],lab:[-0.6,4.2],anc:'end',props:{ref:'SYN 160 a'},st:{on:false},op:1,
+  faults:[['stuckOpen','Contact C1 HS (ne ferme plus)'],['short','Contact C1 soudé'],['open','Moteur coupé (horloge arrêtée)']],
+  draw:c=>{const f='style="font-size:10px"';return `<rect x="0" y="0" width="100" height="180" style="fill:#fff"/>`+RT(20,0)+RT(80,0)+RT(20,180)+RT(80,180)+pa('M20 3.5V58H28')+ln(20,124,c.st.on?22:34,c.st.on?60:64)+ln(20,124,20,176.5)+ln(80,3.5,80,72)+ci(80,90,18)+pa('M80 90V78M80 90L89 95')+ln(80,108,80,176.5)+ln(62,90,28,90,DASH)+
+   tx(8,22,'2',f)+tx(92,22,'N',f)+tx(8,168,'1',f)+tx(92,168,'L',f)+tx(36,46,'C1','style="font-size:9px"')+tx(48,150,c.st.on?'marche':'arrêt',`style="font-size:9px;fill:${c.st.on?'#2e8b3a':'#777'}"`)},
+  model:(c,a)=>{if(c.fault!=='open')a.r(1,3,2/230**2,'motor');if((c.st.on&&c.fault!=='stuckOpen')||c.fault==='short')a.r(2,0,1/RW)}},
+ variateur:{name:'Variateur (type DIMAX 532 plus)',pfx:'V',terms:[[1,0,'A1'],[4,0,'A2'],[5,6,'N'],[1,10,"L'"],[4,10,'L']],bbox:[0,0,5,10],lab:[-0.6,5],anc:'end',props:{ref:'DIMAX 532 plus'},st:{on:false,level:1,dir:-1,inp:false,t0:0,Rl:500},
+  faults:[['open',"Sortie L' HS"],['nodetect','Entrée de commande HS']],
+  draw:c=>{const f='style="font-size:10px"';return `<rect x="0" y="0" width="100" height="200" style="fill:#fff"/>`+RT(20,0)+RT(80,0)+RT(100,120)+RT(20,200)+RT(80,200)+ln(20,3.5,20,30)+ln(80,3.5,80,30)+`<rect x="10" y="30" width="80" height="22" style="fill:${c.st.inp?'#ffd9a8':'#fff'}"/>`+ln(50,52,50,118,DASH)+
+   ln(20,196.5,20,140)+pa('M20 140H28')+ln(80,196.5,80,140)+pa('M80 140H72')+ln(72,140,30,120)+ln(30,165,70,100)+pa('M62 101L70 100L68 108')+
+   tx(32,20,'A1',f)+tx(68,20,'A2',f)+tx(90,124,'N',f)+tx(32,190,"L'",f)+tx(68,190,'L',f)+tx(50,176,c.st.on?Math.round(c.st.level*100)+' %':'arrêt',`style="font-size:10px;fill:${c.st.on?'#2e8b3a':'#777'}"`)},
+  model:(c,a)=>{if(c.fault!=='nodetect')a.r(0,1,1/23000,'sense');a.r(4,2,1e-6,'el');if(c.st.on&&c.fault!=='open'){const lv=Math.max(0.05,c.st.level);a.r(4,3,lv>=0.99?1/RW:1/(RW+c.st.Rl*(1/Math.sqrt(lv)-1)),'out')}}},
+ kmhphc:{name:'Contacteur HP/HC (2 pôles)',pfx:'KM',terms:[[0,0,'A1'],[0,6,'A2'],[3,0,'3'],[3,6,'4'],[5,0,'1'],[5,6,'2']],bbox:[-0.8,-0.2,5.6,6.6],lab:[-1.1,2.7],anc:'end',props:{Un:230,ref:'HP/HC'},st:{en:false,mode:'auto'},op:1,
+  faults:[['open','Bobine coupée'],['stuckOpen','Contacts HS (ne ferment plus)'],['short','Contacts soudés']],
+  draw:c=>{const k=kmClosed(c),f='style="font-size:10px"';let s=ln(0,0,0,40)+`<rect x="-12" y="40" width="24" height="40" style="fill:${c.st.en?'#ffd9a8':'#fff'}"/>`+ln(0,80,0,120)+tx(-22,14,'A1',f)+tx(-22,112,'A2',f);
+   for(const[x,t1,t2]of[[60,'3','4'],[100,'1','2']]){s+=ln(x,0,x,40)+ln(x,120,x,82)+ln(x,82,k?x-2:x-14,k?42:48)+tx(x+10,14,t1,f)+tx(x+10,112,t2,f)}
+   return s+ln(12,60,k?99:93,60,DASH)+tx(50,134,{auto:'AUTO',I:'marche forcée',0:'arrêt'}[c.st.mode]||'AUTO','style="font-size:9px;fill:#555"')},
+  model:(c,a)=>{if(c.fault!=='open')a.r(0,1,8/(c.props.Un**2));if(kmClosed(c)){a.r(4,5,1/RW);a.r(2,3,1/RW)}}},
+ texte:{name:'Texte / annotation',pfx:'',terms:[],bbox:[0,-0.8,4,0.4],lab:[0,0],props:{text:'1,5 mm²',col:'phase',size:11},
+  draw:c=>`<text x="0" y="0" style="font-size:${+c.props.size||11}px;fill:${TCOL[c.props.col]||'#151515'}">${esc(c.props.text)}</text>`},
+ borne:{name:'Point de raccordement',pfx:'',terms:[[0,0,'borne']],bbox:[-0.4,-0.4,0.4,0.4],lab:[0.8,-0.6],
+  draw:()=>ci(0,0,3.5,'style="fill:#151515;stroke:none"')}
+};
+const PAL=[['Alimentation',['arr','src_ac','src_dc']],['Protection',['idiff','disj2','disj','fus']],['Commande',['inter','vv','bp','bpl','bpnf','telerupteur','minut','horloge','variateur','bobine','contactNO','contactNF','kmhphc']],['Récepteurs',['lampe','prise','moteur','res']],['Raccordement',['borne','texte']]];
+const STRP=['bornes','fn','text','col','ref','role'];
+const PROPL={U:['Tension','V'],In:['Calibre','A'],P:['Puissance','W'],Un:['Tension nominale','V'],R:['Résistance','Ω'],charge:['Appareil branché','W'],bornes:['Repères bornes',''],fn:['Mention',''],text:['Texte',''],col:['Couleur',''],size:['Taille','px'],ref:['Référence',''],role:['Arrivée (L, N, PE)',''],IDn:['Sensibilité','mA'],duree:['Temporisation','s']};
+const sub=c=>{const p=c.props||{},fn=p.fn?`  (${p.fn})`:'';switch(c.type){case'disj2':return`1P+N  ${p.In} A${fn}`;case'disj':return`${p.In} A${fn}`;case'idiff':return`ID  ${p.In} A  ${p.IDn} mA${p.fn?'  '+p.fn:''}`;case'fus':return`${p.In} A`;case'lampe':return'';case'moteur':return`${p.P} W`;case'res':return`${p.R} Ω`;case'contactNO':case'contactNF':return p.bornes;default:return''}};
+
+/* ---------- état ---------- */
+let S, nid=1, hist=[];
+const U={mode:'edit',place:null,sel:null,wire:null,drag:null,mouse:[0,0],zoom:1,anim:false,role:'form',meter:{fn:'V',red:null,black:null,clamp:null},lockHash:'',rel:[],log:[],diag:{pick:false,target:null,tries:0,fb:null},sim:null};
+const blank=()=>({title:'Nouveau schéma',subtitle:'',note:'',cartL:'',cartR:'',netOn:true,consigne:'',locked:false,pinHash:'',comps:[],wires:[]});
+const byId=id=>S.comps.find(c=>c.id===id);
+const wById=id=>S.wires.find(w=>w.id===id);
+const rotP=([x,y],r)=>[[x,y],[-y,x],[-x,-y],[y,-x]][r&3];
+const tpos=k=>{const[cid,i]=k.split(':');const c=byId(cid);if(!c)return[0,0];const p=rotP(T[c.type].terms[+i],c.rot);return[c.x+p[0],c.y+p[1]]};
+function tdir(k){const[cid,i]=k.split(':');const c=byId(cid);if(!c||c.type==='borne')return'';const d=T[c.type],t=d.terms[+i],b=d.bbox;const p=rotP([t[0]-(b[0]+b[2])/2,t[1]-(b[1]+b[3])/2],c.rot);return Math.abs(p[1])>Math.abs(p[0])?'v':'h'}
+const tname=k=>{const[cid,i]=k.split(':');const c=byId(cid);if(!c)return'?';const d=T[c.type];const n=(c.type==='contactNO'||c.type==='contactNF')?(String(c.props.bornes).split('-')[+i]||d.terms[+i][2]):d.terms[+i][2];return c.type==='arr'?`Arrivée ${c.props.role}`:`${c.label||d.name} · ${n}`};
+function snap(){hist.push(JSON.stringify(S));if(hist.length>60)hist.shift()}
+function nextLabel(p){if(!p)return'';let m=0;for(const c of S.comps){const r=new RegExp('^'+p+'(\\d+)$').exec(c.label||'');if(r)m=Math.max(m,+r[1])}return p+(m+1)}
+function mk(type,x,y,rot=0,label,props,st){const d=T[type];const c={id:'c'+(nid++),type,x,y,rot,label:label??'',props:{...(d.props||{}),...(props||{})},st:JSON.parse(JSON.stringify(d.st||{})),fault:'',faultR:50};if(st)Object.assign(c.st,st);return c}
+function fixIds(){nid=1;for(const o of[...S.comps,...S.wires]){const n=+String(o.id).slice(1);if(n>=nid)nid=n+1}}
+
+/* ---------- solveur (analyse nodale, sources de Norton) ---------- */
+function build(ohm,inj){
+  const idx=new Map([['E',0]]);const K=k=>{let i=idx.get(k);if(i===undefined){i=idx.size;idx.set(k,i)}return i};
+  const br=[];
+  for(const c of S.comps){const d=T[c.type];d.terms.forEach((_,i)=>K(c.id+':'+i));const nk=a=>a==='E'?0:(typeof a==='string'&&a[0]==='#')?K(a):K(c.id+':'+a);
+    if(d.model)d.model(c,{r:(a,b,g,part)=>br.push({c:c.id,a:nk(a),b:nk(b),g,part}),v:(a,b,V,g)=>br.push({c:c.id,a:nk(a),b:nk(b),g,I:V*g,src:1})},ohm)}
+  if(!ohm&&S.netOn!==false&&S.comps.some(c=>c.type==='arr')){const l=K('#L'),n=K('#N'),pe=K('#PE');br.push({c:'net',a:l,b:n,g:20,I:230*20,src:1},{c:'net',a:n,b:0,g:1,part:'earth'},{c:'net',a:pe,b:0,g:1/30,part:'earth'})}
+  for(const w of S.wires){if(w.fault==='open')continue;br.push({w:w.id,a:K(w.a),b:K(w.b),g:1/(RW+(w.fault==='res'?(+w.faultR||0):0))})}
+  const n=idx.size-1,A=[];for(let i=0;i<n;i++){A.push(new Float64Array(n+1));A[i][i]=GMIN}
+  for(const b of br){const a=b.a-1,c=b.b-1,g=b.g;if(a>=0)A[a][a]+=g;if(c>=0)A[c][c]+=g;if(a>=0&&c>=0){A[a][c]-=g;A[c][a]-=g}if(b.src){if(a>=0)A[a][n]+=b.I;if(c>=0)A[c][n]-=b.I}}
+  if(inj){const a=idx.get(inj[0])-1,c=idx.get(inj[1])-1;if(a>=0)A[a][n]+=inj[2];if(c>=0)A[c][n]-=inj[2]}
+  for(let k=0;k<n;k++){let p=k;for(let i=k+1;i<n;i++)if(Math.abs(A[i][k])>Math.abs(A[p][k]))p=i;[A[k],A[p]]=[A[p],A[k]];const piv=A[k][k]||1e-30;
+    for(let i=k+1;i<n;i++){const f=A[i][k]/piv;if(!f)continue;const ri=A[i],rk=A[k];for(let j=k;j<=n;j++)ri[j]-=f*rk[j]}}
+  const v=new Float64Array(n+1);for(let k=n-1;k>=0;k--){let s=A[k][n];for(let j=k+1;j<n;j++)s-=A[k][j]*v[j+1];v[k+1]=s/(A[k][k]||1e-30)}
+  const cI=new Map(),wI=new Map(),bc=new Map();
+  for(const b of br){b.cur=b.g*(v[b.a]-v[b.b])-(b.src?b.I:0);if(b.w)wI.set(b.w,b.cur);else if(b.part!=='earth'){if(!bc.has(b.c))bc.set(b.c,[]);bc.get(b.c).push(b);}if(!b.w&&b.part!=='earth'&&!['sense','v','pe','el','motor'].includes(b.part))cI.set(b.c,Math.max(cI.get(b.c)||0,Math.abs(b.cur)))}
+  return{idx,v,br,cI,wI,bc};
+}
+const nv=(R,k)=>{const i=R.idx.get(k);return i===undefined?0:R.v[i]};
+const fA=I=>{const[a,u]=fmt(I,'A');return a+' '+u};
+function simulate(){
+  const msgs=[];let R,stable=false;const now=Date.now();
+  for(let it=0;it<40;it++){
+    R=build(false);let ch=false;
+    for(const c of S.comps){
+      if(c.type==='idiff'){if(c.st.tripped||!c.st.closed||c.fault==='notrip')continue;const leak=Math.abs((R.bc.get(c.id)||[]).reduce((a,b)=>a+b.cur,0));
+        if(leak>(+c.props.IDn||30)/1000){c.st.tripped=true;ch=true;msgs.push(`${c.label||'Interrupteur différentiel'} a déclenché : courant de fuite ${fA(leak)} > ${c.props.IDn} mA (défaut d'isolement)`)}continue}
+      if(!['disj','disj2','fus'].includes(c.type))continue;const I=R.cI.get(c.id)||0,In=+c.props.In||1;
+      if(I>1.45*In){if(c.type==='fus'){if(!c.st.blown){c.st.blown=true;ch=true;msgs.push(`${c.label||'Fusible'} : fusible fondu (I = ${fA(I)})`)}}
+        else if(!c.st.tripped){c.st.tripped=true;ch=true;msgs.push(`${c.label||'Disjoncteur'} a déclenché : ${I>5*In?'court-circuit, déclencheur magnétique':'surcharge, déclencheur thermique'} (I = ${fA(I)} pour ${In} A)`)}}}
+    if(ch)continue;
+    for(const c of S.comps){
+      if(c.type==='minut'){if(c.fault==='nodetect')continue;const I4=Math.abs(2*nv(R,c.id+':3')-nv(R,c.id+':0')-nv(R,c.id+':2'))/23000;
+        if(I4>5e-3){if(!(c.st.until>now))ch=true;c.st.until=now+(+c.props.duree||30)*1000}continue}
+      if(c.type==='variateur'){const inp=c.fault!=='nodetect'&&Math.abs(nv(R,c.id+':0')-nv(R,c.id+':1'))>=161;
+        if(inp&&!c.st.inp){c.st.t0=now;c.st.long=false}
+        if(!inp&&c.st.inp){if(c.st.long){c.st.dir=-(c.st.dir||1);c.st.long=false}else if(now-c.st.t0<400){c.st.on=!c.st.on;ch=true}}
+        c.st.inp=inp;continue}
+      if(c.type!=='bobine'&&c.type!=='telerupteur'&&c.type!=='kmhphc')continue;
+      const V=Math.abs(nv(R,c.id+':0')-nv(R,c.id+':1'));const en=c.fault!=='open'&&!(c.type==='bobine'&&c.fault==='short')&&V>=0.7*c.props.Un;
+      if(c.type==='telerupteur'){if(en&&!c.st.lastEn){c.st.on=!c.st.on;ch=true}c.st.lastEn=en;c.st.en=en}
+      else if(en!==c.st.en){c.st.en=en;ch=true}}
+    if(!ch){stable=true;break}
+  }
+  if(!stable)msgs.push('Circuit instable : un relais « bat » (il se coupe lui-même). Vérifiez le schéma de commande.');
+  for(const c of S.comps){if(c.type.startsWith('src')&&(R.cI.get(c.id)||0)>300)msgs.push(`Court-circuit franc sur ${c.label||'la source'} : aucune protection n'a coupé le circuit !`)}
+  if((R.cI.get('net')||0)>300)msgs.push('Court-circuit franc sur l\'arrivée réseau : aucune protection n\'a coupé le circuit !');
+  for(const c of S.comps)if(c.type==='variateur'){const b=(R.bc.get(c.id)||[]).find(b=>b.part==='out');if(b&&Math.abs(b.cur)>1e-3){const Rl=Math.abs(nv(R,c.id+':3')-nv(R,c.id+':2'))/Math.abs(b.cur);if(Rl>1&&Rl<1e6)c.st.Rl=Rl}}
+  const br=new Map();for(const c of S.comps){if(c.type==='lampe'||c.type==='moteur'){const V=Math.abs(nv(R,c.id+':0')-nv(R,c.id+':1'));br.set(c.id,(c.fault==='open'||c.fault==='short')?0:(V/c.props.Un)**2)}
+    else if(c.type==='bpl'){const b=(R.bc.get(c.id)||[]).find(b=>b.part==='v');br.set(c.id,b&&Math.abs(b.cur)>1.5e-4?1:0)}}
+  U.sim={R,br};
+  for(const m of msgs)addLog(m);
+}
+function addLog(m,ok){if(U.log[0]&&U.log[0].m===m)return;U.log.unshift({m,ok});U.log=U.log.slice(0,4)}
+const anyOn=t=>S.comps.some(c=>c.type===t&&c.st.on)||(t==='src_ac'&&S.netOn!==false&&S.comps.some(c=>c.type==='arr'));
+
+/* ---------- format ---------- */
+function fmt(x,u){const a=Math.abs(x);
+  if(u==='Ω'){if(a>=1e6)return[fr(x/1e6,2),'MΩ'];if(a>=1e3)return[fr(x/1e3,a>=1e5?1:2),'kΩ'];return[fr(x,a<10?2:1),'Ω']}
+  if(u==='A'){if(a<1)return[fr(x*1000,a<0.01?2:1),'mA'];return[fr(x,a<100?2:1),'A']}
+  return[fr(x,a<100?2:1),u]}
+
+/* ---------- multimètre ---------- */
+function meter(){
+  const m=U.meter,R=U.sim&&U.sim.R;
+  if(m.fn==='A'){if(!m.clamp)return{v:'– – –',u:'A~',n:'Mode Mesurer : cliquez sur un conducteur ou un appareil pour y placer la pince.'};
+    const[k,id]=m.clamp;const I=k==='w'?Math.abs(R.wI.get(id)||0):(R.cI.get(id)||0);const[v,u]=fmt(I<5e-5?0:I,'A');
+    return{v,u:u+(anyOn('src_ac')?'~':''),n:'Pince sur '+(k==='w'?wname(id):(byId(id)?.label||T[byId(id)?.type]?.name||'')),txt:`I ${k==='w'?wname(id):byId(id)?.label}`}}
+  if(!m.red||!m.black)return{v:'– – –',u:m.fn==='V'?'V':'Ω',n:'Mode Mesurer : cliquez sur une borne pour la pointe noire (COM), puis une autre pour la pointe rouge (V Ω).'};
+  const dv=nv(R,m.red)-nv(R,m.black),pts=`${tname(m.red)} → ${tname(m.black)}`;
+  if(m.fn==='V'){const ac=anyOn('src_ac');let x=ac?Math.abs(dv):dv;if(Math.abs(x)<0.005)x=0;const[v,u]=fmt(x,'V');return{v,u:u+(ac?'~':'⎓'),n:pts,txt:`U ${pts}`}}
+  if(Math.abs(dv)>0.5)return{v:'Err',u:'Ω',n:'Tension présente entre les pointes : consignez (mettez hors tension) avant de mesurer une résistance.',txt:null};
+  const Rb=build(true,[m.red,m.black,1e-3]);const r=(nv(Rb,m.red)-nv(Rb,m.black))/1e-3;
+  const warn=(anyOn('src_ac')||anyOn('src_dc'))?' · Attention : installation sous tension, mesure non conforme.':'';
+  if(r>4e7)return{v:'OL',u:'Ω',n:pts+warn,txt:`R ${pts}`};const[v,u]=fmt(Math.max(0,r),'Ω');return{v,u,n:pts+warn,txt:`R ${pts}`};
+}
+const wname=id=>{const w=wById(id);return w?`conducteur ${tname(w.a)} ↔ ${tname(w.b)}`:''};
+
+/* ---------- rendu de la feuille ---------- */
+function route(w,extra){
+  const A=tpos(w.a),B=w.b?tpos(w.b):extra,pts=[A,...w.pts,B],out=[A];
+  const da=tdir(w.a),db=w.b?tdir(w.b):'';
+  for(let i=0;i<pts.length-1;i++){const p=pts[i],q=pts[i+1];
+    if(p[0]!==q[0]&&p[1]!==q[1]){const first=i===0,last=i===pts.length-2;
+      if(first&&last&&da==='v'&&db==='v'){const m=Math.round((p[1]+q[1])/2);out.push([p[0],m],[q[0],m])}
+      else if(first&&last&&da==='h'&&db==='h'){const m=Math.round((p[0]+q[0])/2);out.push([m,p[1]],[m,q[1]])}
+      else if((first&&da==='v')||(last&&db==='h'))out.push([p[0],q[1]]);
+      else out.push([q[0],p[1]])}
+    out.push(q)}
+  return out;
+}
+const dPath=pts=>'M'+pts.map(p=>`${p[0]*G} ${p[1]*G}`).join('L');
+function render(){renderSheet();renderSide()}
+function renderSheet(){
+  const svg=$('svg'),R=U.sim&&U.sim.R,stu=U.role==='stu';
+  svg.setAttribute('viewBox',`0 0 ${W*G} ${H*G}`);svg.setAttribute('width',W*G*U.zoom);svg.setAttribute('height',H*G*U.zoom);
+  svg.setAttribute('class',U.mode);
+  let s=`<defs><pattern id="gp" width="${G}" height="${G}" patternUnits="userSpaceOnUse"><circle cx="0" cy="0" r="0.9" fill="#c9c6bd"/></pattern></defs>`;
+  s+=`<rect data-bg="1" width="${W*G}" height="${H*G}" fill="url(#gp)"/>`;
+  // cartouche
+  const sl=String(S.subtitle||'').split('\n').filter(x=>x.trim());
+  s+=`<g style="pointer-events:none"><text class="lab" x="${G}" y="${1.2*G}" style="font-size:18px;font-weight:600">${esc(S.title)}</text>`+sl.map((l,i)=>`<text class="lab" x="${G}" y="${(2.2+0.9*i)*G}" style="font-size:12.5px">${esc(l)}</text>`).join('')+(S.note?`<text class="lab" x="${G}" y="${(2.2+0.9*sl.length)*G}" style="font-size:12px;fill:#777">${esc(S.note)}</text>`:'')+'</g>';
+  const cy=(H-2.2)*G;s+=`<g style="pointer-events:none"><rect x="${G}" y="${cy}" width="${(W-2)*G}" height="${1.6*G}" style="fill:#fff;stroke:#151515;stroke-width:1.2"/><text class="lab" x="${1.6*G}" y="${cy+21}" style="font-size:13px">${esc(S.cartL||S.title)}</text><text class="lab" x="${(W-1.6)*G}" y="${cy+21}" text-anchor="end" style="font-size:11px">${esc(S.cartR||'NF EN 60617 / NF C 15-100')}</text></g>`;
+  // conducteurs
+  const cnt=new Map();for(const w of S.wires){cnt.set(w.a,(cnt.get(w.a)||0)+1);cnt.set(w.b,(cnt.get(w.b)||0)+1)}U.cnt=cnt;
+  for(const w of S.wires){const pts=route(w),d=dPath(pts),sel=U.sel&&U.sel[0]==='w'&&U.sel[1]===w.id,cl=U.meter.fn==='A'&&U.meter.clamp&&U.meter.clamp[1]===w.id;
+    if(sel||cl)s+=`<path d="${d}" style="fill:none;stroke:${cl?'#f2c21b':'#8ab4ff'};stroke-width:8;opacity:.6"/>`;
+    s+=`<path class="wire" d="${d}" style="stroke:${COL[w.color]||COL.autre}"/>`;
+    if(U.anim&&R){const I=R.wI.get(w.id)||0;if(Math.abs(I)>1e-3){const p2=I>0?pts:[...pts].reverse();s+=`<path class="flow" d="${dPath(p2)}"/>`}}
+    if(w.fault&&!stu){const m=pts[Math.floor(pts.length/2)],p0=pts[Math.floor(pts.length/2)-1]||m;const x=(m[0]+p0[0])/2*G,y=(m[1]+p0[1])/2*G;s+=`<g style="pointer-events:none">${ci(x,y,7,'style="fill:#fff;stroke:#d00;stroke-width:1.5"')}<text x="${x}" y="${y+4}" text-anchor="middle" style="fill:#d00;font:bold 11px sans-serif">!</text></g>`}
+    s+=`<path class="hitw" data-wid="${w.id}" d="${d}"/>`}
+  // composants
+  for(const c of S.comps){const d=T[c.type],b=d.bbox,bri=U.sim?(U.sim.br.get(c.id)||0):0;
+    const sel=U.sel&&U.sel[0]==='c'&&U.sel[1]===c.id,cl=U.meter.fn==='A'&&U.meter.clamp&&U.meter.clamp[1]===c.id;
+    s+=`<g class="sym" transform="translate(${c.x*G} ${c.y*G}) rotate(${c.rot*90})">`;
+    if(sel||cl)s+=`<rect x="${b[0]*G-5}" y="${b[1]*G-5}" width="${(b[2]-b[0])*G+10}" height="${(b[3]-b[1])*G+10}" rx="6" style="fill:${cl?'#f2c21b33':'#8ab4ff22'};stroke:${cl?'#c99d0c':'#4a7fd6'};stroke-width:1.2;stroke-dasharray:5 4"/>`;
+    s+=d.draw(c,bri);
+    if(c.fault&&!stu)s+=ci((b[0]+b[2])/2*G,b[1]*G-2,6,'style="fill:#fff;stroke:#d00;stroke-width:1.5"');
+    s+=`<rect class="hitc" data-cid="${c.id}" x="${b[0]*G}" y="${b[1]*G}" width="${(b[2]-b[0])*G}" height="${(b[3]-b[1])*G}"/></g>`;
+    const lt=[c.label,sub(c)].filter(Boolean).join('  ');
+    const rf=c.type!=='texte'&&c.props&&c.props.ref;
+    if(lt||rf){let lx,ly,an;if(c.lab){lx=c.x+c.lab[0];ly=c.y+c.lab[1];an=c.lab[2]||'middle'}else{const lp=rotP(d.lab,c.rot);lx=c.x+lp[0];ly=c.y+lp[1];an=(c.rot&1)?(lp[0]<0?'end':'start'):(d.anc||'middle')}
+      if(lt)s+=`<text class="lab" x="${lx*G}" y="${ly*G+4}" text-anchor="${an}" style="pointer-events:none;font-weight:${c.label?600:400}">${esc(lt)}</text>`;
+      if(rf)s+=`<text class="lab" x="${lx*G}" y="${ly*G+(lt?20:4)}" text-anchor="${an}" style="pointer-events:none;fill:#777;font-size:11px">${esc(rf)}</text>`}
+  }
+  // points de dérivation
+  for(const[k,n]of cnt){if(n>=2&&byId(k.split(':')[0])?.type!=='borne'){const p=tpos(k);s+=ci(p[0]*G,p[1]*G,3.5,'style="fill:#151515;pointer-events:none"')}}
+  // fil en cours
+  if(U.wire){const pts=route({a:U.wire.a,b:null,pts:U.wire.pts},U.mouse);s+=`<path d="${dPath(pts)}" style="fill:none;stroke:${COL[U.wcol]};stroke-width:2;stroke-dasharray:6 4;pointer-events:none"/>`}
+  // bornes cliquables
+  if(U.mode==='edit'||(U.mode==='mes'&&U.meter.fn!=='A')){for(const c of S.comps)T[c.type].terms.forEach((_,i)=>{const k=c.id+':'+i,p=tpos(k);s+=`<circle class="term" data-term="${k}" cx="${p[0]*G}" cy="${p[1]*G}" r="${U.mode==='mes'?5:4}"/>`})}
+  // pointes
+  for(const[k,col,l]of[[U.meter.red,'#d11','V Ω'],[U.meter.black,'#111','COM']]){if(!k||U.meter.fn==='A')continue;const p=tpos(k);
+    s+=`<g style="pointer-events:none">${ln(p[0]*G,p[1]*G,p[0]*G+14,p[1]*G-22,`style="stroke:${col};stroke-width:3"`)}${ci(p[0]*G,p[1]*G,6,`style="fill:${col};stroke:#fff;stroke-width:1.5"`)}<text x="${p[0]*G+16}" y="${p[1]*G-24}" style="font:600 11px var(--f);fill:${col}">${l}</text></g>`}
+  // fantôme de placement
+  if(U.place){const d=T[U.place];s+=`<g class="sym" opacity=".55" transform="translate(${U.mouse[0]*G} ${U.mouse[1]*G})" style="pointer-events:none">${d.draw(mk(U.place,0,0),0)}</g>`;nid--}
+  svg.innerHTML=s;
+}
+
+/* ---------- panneaux ---------- */
+function renderMeter(){const r=meter();$('lcdv').textContent=r.v;$('lcdu').textContent=r.u;$('lcdn').textContent=r.n;return r}
+function renderSide(){
+  document.body.classList.toggle('stu',U.role==='stu');
+  $('role').textContent=U.role==='stu'?'Mode étudiant':'Mode formateur';
+  for(const b of $('modes').children)b.classList.toggle('on',b.dataset.mode===U.mode);
+  for(const b of $('fn').children)b.classList.toggle('on',b.dataset.fn===U.meter.fn);
+  $('anim').checked=U.anim;
+  const r=renderMeter();
+  $('mmmode').textContent=U.mode==='mes'?'en mesure':'';
+  $('probes').innerHTML=U.meter.fn==='A'?`<div>Pince : ${esc(U.meter.clamp?(U.meter.clamp[0]==='w'?wname(U.meter.clamp[1]):byId(U.meter.clamp[1])?.label||''):'non placée')}</div>`:
+    `<div><b style="background:#111"></b>1. Pointe noire (COM) : ${esc(U.meter.black?tname(U.meter.black):'—')}</div><div><b style="background:#d11"></b>2. Pointe rouge (V Ω) : ${esc(U.meter.red?tname(U.meter.red):'—')}</div>`;
+  const hints={edit:U.place?'Cliquez sur la feuille pour poser le composant (Échap pour annuler).':U.wire?'Cliquez sur une autre borne pour terminer le conducteur, ou sur la feuille pour ajouter un coude. Échap pour annuler.':(locked()?'Câblage verrouillé par le formateur : utilisez Manœuvrer et Mesurer.':'Choisissez un composant à gauche, faites-le glisser pour le déplacer, cliquez sur une borne pour tirer un conducteur.'),
+    op:'Cliquez sur un interrupteur, un va-et-vient, une source ou une arrivée L (mise hors tension), un disjoncteur ou un ID (réarmement), une horloge, un contacteur HP/HC (AUTO, marche forcée, arrêt) ou une prise. Un bouton-poussoir est fermé tant que vous appuyez et revient seul au repos ; Maj + clic le maintient appuyé pour mesurer (Maj + clic à nouveau pour le relâcher). Variateur : appui court = marche / arrêt, appui long = variation.',
+    mes:U.diag.pick?'Cliquez sur l\'appareil ou le conducteur que vous pensez défectueux.':U.meter.fn==='A'?'Cliquez sur un conducteur ou un appareil pour y placer la pince ampèremétrique.':'Cliquez sur une borne : pointe noire (COM) d\'abord, puis pointe rouge. Un troisième clic recommence.'};
+  $('hint').innerHTML=(U.mode==='mes'&&U.noside?`<b>${esc(r.v)} ${esc(r.u)}</b>`:'')+esc(hints[U.mode]);
+  $('log').innerHTML=U.log.map(l=>`<div class="${l.ok?'ok':''}">${esc(l.m)}</div>`).join('');
+  renderProps();renderExo();renderRel();
+}
+function locked(){return U.role==='stu'&&S.locked}
+function renderProps(){
+  const el=$('props'),stu=U.role==='stu';
+  if(!U.sel){el.innerHTML=`<h2>Propriétés</h2><p class="small">Sélectionnez un composant ou un conducteur en mode Câbler pour modifier son repère, ses caractéristiques${stu?'':' ou lui affecter une panne'}.</p><div class="fld"><span>Couleur des fils</span><select id="wcol">${Object.keys(COL).map(k=>`<option value="${k}" ${U.wcol===k?'selected':''}>${COLN[k]}</option>`).join('')}</select></div><div class="tonly"><div class="fld"><span>Titre</span><input id="ttl" value="${esc(S.title)}"></div><label class="small" for="ssub">Sous-titre (état représenté…)</label><textarea id="ssub" rows="2">${esc(S.subtitle||'')}</textarea><div class="fld"><span>Note</span><input id="snote" value="${esc(S.note||'')}"></div><div class="fld"><span>Cartouche gauche</span><input id="scl" value="${esc(S.cartL||'')}" placeholder="TP EEB — CPx — Schéma n°y"></div><div class="fld"><span>Cartouche droite</span><input id="scr" value="${esc(S.cartR||'')}" placeholder="NF EN 60617 / NF C 15-100"></div></div>`;return}
+  if(U.sel[0]==='w'){const w=wById(U.sel[1]);if(!w){U.sel=null;return renderProps()}
+    el.innerHTML=`<h2>Conducteur</h2><p class="small">${esc(tname(w.a))} ↔ ${esc(tname(w.b))}</p>
+    <div class="fld"><span>Fonction</span><select data-wp="color" ${locked()?'disabled':''}>${Object.keys(COL).map(k=>`<option value="${k}" ${w.color===k?'selected':''}>${COLN[k]}</option>`).join('')}</select></div>
+    <div class="tonly"><div class="fld"><span>Panne</span><select data-wp="fault"><option value="">Aucune</option><option value="open" ${w.fault==='open'?'selected':''}>Conducteur coupé</option><option value="res" ${w.fault==='res'?'selected':''}>Borne desserrée (résistance)</option></select></div>
+    ${w.fault==='res'?`<div class="fld"><span>R du défaut (Ω)</span><input type="number" min="0" step="any" data-wp="faultR" value="${w.faultR}"></div>`:''}</div>`;return}
+  const c=byId(U.sel[1]);if(!c){U.sel=null;return renderProps()}const d=T[c.type],dis=locked()?'disabled':'';
+  el.innerHTML=`<h2>${esc(d.name)}</h2>
+   <div class="fld"><span>Repère</span><input data-cp="label" value="${esc(c.label)}" ${dis}></div>
+   ${Object.keys(c.props).map(k=>{const L=PROPL[k]||[k,''],sp=`<span>${L[0]}${L[1]?` (${L[1]})`:''}</span>`;if(k==='col')return`<div class="fld">${sp}<select data-cp="p:col" ${dis}>${Object.keys(TCOL).map(o=>`<option value="${o}" ${c.props.col===o?'selected':''}>${o}</option>`).join('')}</select></div>`;
+     return`<div class="fld">${sp}<input data-cp="p:${k}" ${STRP.includes(k)?'':'type="number" min="0" step="any"'} value="${esc(c.props[k])}" ${dis}></div>`}).join('')}
+   ${(c.type==='contactNO'||c.type==='contactNF')?'<p class="small">Le contact suit la bobine qui porte le même repère (ex. KM1).</p>':''}
+   ${d.faults?`<div class="tonly"><div class="fld"><span>Panne cachée</span><select data-cp="fault"><option value="">Aucune</option>${d.faults.map(f=>`<option value="${f[0]}" ${c.fault===f[0]?'selected':''}>${f[1]}</option>`).join('')}</select></div>
+   ${(c.fault==='res'||c.fault==='iso')?`<div class="fld"><span>R du défaut (Ω)</span><input type="number" min="0" step="any" data-cp="faultR" value="${c.faultR}"></div>`:''}</div>`:''}`;
+}
+const FCAT={open:'open',openL:'open',openN:'open',stuckOpen:'open',vopen:'open',nodetect:'open',short:'short',res:'res',stuck1:'stuck',notrip:'stuck',iso:'iso'};
+const FCATN={open:'Coupure (circuit ouvert, lampe grillée, bobine coupée…)',short:'Court-circuit ou contact soudé',res:'Mauvais contact (résistance anormale)',stuck:'Appareil bloqué dans une position ou inopérant',iso:'Défaut d\'isolement (phase–masse)'};
+function faults(){return[...S.comps.filter(c=>c.fault).map(c=>['c',c.id,c.fault,c.label||T[c.type].name]),...S.wires.filter(w=>w.fault).map(w=>['w',w.id,w.fault,wname(w.id)])]}
+function renderExo(){
+  const el=$('exo'),f=faults(),dg=U.diag;
+  if(U.role!=='stu'){el.innerHTML=`<h2>Exercice de dépannage</h2>
+    <p class="small">Affectez des pannes cachées aux composants ou conducteurs (panneau Propriétés), écrivez la consigne, puis passez en mode étudiant.</p>
+    <div class="small" style="margin:6px 0">Pannes en place : ${f.length?f.map(x=>`<span class="tag">${esc(x[3])}</span>`).join(' '):'aucune'}</div>
+    <label class="small" for="cons">Consigne / symptôme</label><textarea id="cons" rows="3" placeholder="Ex. : E1 ne s'allume jamais. Relevez les mesures utiles et trouvez l'élément défectueux.">${esc(S.consigne)}</textarea>
+    <label class="chk small" style="margin-top:6px"><input type="checkbox" id="lck" ${S.locked?'checked':''}> Verrouiller le câblage pour l'étudiant</label>
+    <div class="fld"><span>Code formateur</span><input id="pin" type="password" value="" placeholder="${S.pinHash?'défini (vide = inchangé)':'obligatoire pour l\'export'}" autocomplete="new-password"></div>
+    <p class="small">L'export stagiaires donne un texte illisible qui s'ouvre directement en mode étudiant, pannes masquées. Il faut le code pour revenir en mode formateur.</p>
+    <div class="row"><button class="pri" id="expStu">Copier pour les stagiaires</button><button id="toStu">Tester en mode étudiant</button></div>`;return}
+  el.innerHTML=`<h2>Dépannage</h2>${S.consigne?`<div class="consigne">${esc(S.consigne)}</div>`:'<p class="small">Pas de consigne : explorez le schéma librement.</p>'}
+   ${f.length?`<div class="row"><button id="pick" class="${dg.pick?'on':''}">Désigner l'élément défectueux</button></div>
+   <p class="small">Élément désigné : <b>${esc(dg.target?(dg.target[0]==='w'?wname(dg.target[1]):(byId(dg.target[1])?.label||T[byId(dg.target[1])?.type]?.name)):'aucun')}</b></p>
+   <div class="fld"><span>Nature</span><select id="nat">${Object.keys(FCATN).map(k=>`<option value="${k}">${FCATN[k]}</option>`).join('')}</select></div>
+   <div class="row"><button class="pri" id="valid" ${dg.target?'':'disabled'}>Valider le diagnostic</button><span class="small">Essais : ${dg.tries} · Relevés : ${U.rel.length}</span></div>
+   ${dg.fb?`<div class="fb ${dg.fb[0]}">${esc(dg.fb[1])}</div>`:''}`:(dg.fb?`<div class="fb good">${esc(dg.fb[1])}</div>`:'<p class="small">Aucune panne active dans ce schéma.</p>')}
+   <div class="row"><input id="pin2" placeholder="code formateur" autocomplete="off" style="width:140px"><button id="toForm">Mode formateur</button></div>`;
+}
+function renderRel(){
+  $('rel').innerHTML=`<h2>Relevés de mesures</h2>${U.rel.length?`<table><thead><tr><th>#</th><th>Mesure</th><th>Valeur</th></tr></thead><tbody>${U.rel.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.t)}<div class="small">${esc(r.c)}</div></td><td class="n">${esc(r.v)}</td></tr>`).join('')}</tbody></table>`:'<p class="small">Placez les pointes ou la pince, puis « Noter la mesure ». Chaque relevé garde l\'état des appareils au moment de la mesure.</p>'}
+   <div class="row"><button id="relc" ${U.rel.length?'':'disabled'}>Copier le tableau</button><button id="relx" ${U.rel.length?'':'disabled'}>Vider</button></div>`;
+}
+function stateDesc(){return S.comps.filter(c=>['inter','vv','bp','bpnf','bpl','disj','disj2','idiff','telerupteur','src_ac','src_dc','prise','horloge','kmhphc','variateur','minut'].includes(c.type)).map(c=>{const l=c.label||T[c.type].name;
+  switch(c.type){case'inter':return`${l} ${c.st.on?'fermé':'ouvert'}`;case'vv':return`${l} pos. ${c.st.pos}`;case'bp':case'bpnf':case'bpl':return c.st.p?`${l} appuyé${c.st.hold?' (maintenu)':''}`:'';case'horloge':return`${l} C1 ${c.st.on?'fermé':'ouvert'}`;case'kmhphc':return`${l} ${{auto:'AUTO',I:'marche forcée',0:'arrêt'}[c.st.mode]} (${kmClosed(c)?'fermé':'ouvert'})`;case'variateur':return`${l} ${c.st.on?Math.round(c.st.level*100)+' %':'arrêt'}`;case'minut':return`${l} ${c.st.until>Date.now()?'en cours':'au repos'}`;case'disj':case'disj2':case'idiff':return`${l} ${c.st.tripped?'déclenché':c.st.closed?'fermé':'ouvert'}`;case'telerupteur':return`${l} ${c.st.on?'fermé':'ouvert'}`;case'prise':return c.st.plug?`${l} charge branchée`:'';default:return c.st.on?'':`${l} hors tension`}}).concat(S.netOn===false&&S.comps.some(c=>c.type==='arr')?['réseau hors tension']:[]).filter(Boolean).join(', ')}
+
+/* ---------- interactions ---------- */
+function svgPt(e){const svg=$('svg'),r=svg.getBoundingClientRect();return[(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]}
+const sn=p=>[Math.round(p[0]),Math.round(p[1])];
+function update(){simulate();render();save()}
+function operate(c,down){
+  switch(c.type){
+    case'inter':c.st.on=!c.st.on;break;case'vv':c.st.pos=c.st.pos===1?2:1;break;
+    case'bp':case'bpnf':case'bpl':c.st.p=down;break;
+    case'arr':S.netOn=S.netOn===false;addLog(S.netOn?'Arrivée réseau remise sous tension.':'Arrivée réseau coupée : installation hors tension.',1);break;
+    case'horloge':c.st.on=!c.st.on;break;
+    case'kmhphc':c.st.mode={auto:'I',I:'0','0':'auto'}[c.st.mode]||'auto';break;
+    case'src_ac':case'src_dc':c.st.on=!c.st.on;break;
+    case'disj':case'disj2':case'idiff':if(c.st.tripped){c.st.tripped=false;c.st.closed=true;addLog(`${c.label} réarmé.`,1)}else c.st.closed=!c.st.closed;break;
+    case'fus':if(c.st.blown){c.st.blown=false;addLog(`${c.label||'Fusible'} remplacé.`,1)}break;
+    case'prise':c.st.plug=!c.st.plug;break;default:return}
+  update();
+}
+const svgEl=$('svg');
+svgEl.addEventListener('pointerdown',e=>{
+  const p=svgPt(e);U.mouse=sn(p);
+  const tEl=e.target.closest('[data-term]'),cEl=e.target.closest('[data-cid]'),wEl=e.target.closest('[data-wid]');
+  if(e.button===2){U.wire=null;U.place=null;render();return}
+  if(U.mode==='op'){if(cEl){const c=byId(cEl.dataset.cid);if(!c)return;const isBP=c.type==='bp'||c.type==='bpnf'||c.type==='bpl';
+    if(isBP&&e.shiftKey){c.st.hold=!c.st.p;operate(c,!c.st.p);addLog(c.st.p?`${c.label||'BP'} maintenu appuyé (Maj + clic pour le relâcher).`:`${c.label||'BP'} relâché.`,1);render();return}
+    if(isBP){endPress();c.st.hold=false;try{svgEl.setPointerCapture(e.pointerId)}catch{}U.pressed=c}operate(c,true)}return}
+  if(U.mode==='mes'){
+    if(U.diag.pick&&(cEl||wEl)){U.diag.target=cEl?['c',cEl.dataset.cid]:['w',wEl.dataset.wid];U.diag.pick=false;U.diag.fb=null;render();return}
+    const m=U.meter;
+    if(m.fn==='A'){if(cEl)m.clamp=['c',cEl.dataset.cid];else if(wEl)m.clamp=['w',wEl.dataset.wid];render();return}
+    if(tEl){const k=tEl.dataset.term;if(!m.black||(m.red&&m.black)){m.black=k;m.red=null}else m.red=k;render()}return}
+  // édition
+  if(U.place){if(locked())return;snap();const c=mk(U.place,U.mouse[0],U.mouse[1]);c.label=c.type==='contactNO'||c.type==='contactNF'?(S.comps.find(x=>x.type==='bobine')?.label||'KM1'):nextLabel(T[U.place].pfx);
+    S.comps.push(c);U.sel=['c',c.id];if(!e.shiftKey)U.place=null;update();return}
+  if(tEl&&!locked()){const k=tEl.dataset.term;
+    if(!U.wire){U.wire={a:k,pts:[]};render();return}
+    if(k!==U.wire.a){snap();const w={id:'w'+(nid++),a:U.wire.a,b:k,pts:U.wire.pts,color:U.wcol,fault:'',faultR:50};S.wires.push(w);U.sel=['w',w.id]}
+    U.wire=null;update();return}
+  if(U.wire){U.wire.pts.push(U.mouse);render();return}
+  if(cEl){const c=byId(cEl.dataset.cid);U.sel=['c',c.id];if(!locked()){U.drag={c,dx:p[0]-c.x,dy:p[1]-c.y,moved:false};svgEl.setPointerCapture(e.pointerId)}render();return}
+  if(wEl){U.sel=['w',wEl.dataset.wid];render();return}
+  U.sel=null;render();
+});
+svgEl.addEventListener('pointermove',e=>{
+  const p=svgPt(e),m=sn(p),moved=m[0]!==U.mouse[0]||m[1]!==U.mouse[1];U.mouse=m;
+  if(U.drag){const d=U.drag,nx=Math.round(p[0]-d.dx),ny=Math.round(p[1]-d.dy);if(nx!==d.c.x||ny!==d.c.y){if(!d.moved){snap();d.moved=true}d.c.x=nx;d.c.y=ny;render()}return}
+  if(moved&&(U.wire||U.place))render();
+});
+const endPress=()=>{if(U.pressed){const c=U.pressed;U.pressed=null;operate(c,false)}};
+svgEl.addEventListener('pointerup',()=>{if(U.drag){const m=U.drag.moved;U.drag=null;if(m)update()}endPress()});
+window.addEventListener('pointerup',endPress);
+for(const ev of['pointercancel','lostpointercapture'])svgEl.addEventListener(ev,endPress);
+window.addEventListener('blur',endPress);document.addEventListener('visibilitychange',endPress);
+svgEl.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,textarea,select'))return;
+  if(e.key==='Escape'){U.wire=null;U.place=null;U.diag.pick=false;render()}
+  else if((e.key==='z'||e.key==='Z')&&(e.ctrlKey||e.metaKey)){e.preventDefault();undo()}
+  else if(e.key==='r'||e.key==='R')rotate();
+  else if(e.key==='Delete'||e.key==='Backspace')del();
+  else if(e.key==='f'||e.key==='F'){U.fit=true;fit();render()}
+  else if(e.key==='1'||e.key==='2'||e.key==='3')setMode(['edit','op','mes'][+e.key-1]);
+});
+function rotate(){if(locked()||!U.sel||U.sel[0]!=='c')return;snap();const c=byId(U.sel[1]);c.rot=(c.rot+1)%4;update()}
+function del(){if(locked()||!U.sel)return;snap();if(U.sel[0]==='c'){const id=U.sel[1];S.comps=S.comps.filter(c=>c.id!==id);S.wires=S.wires.filter(w=>!w.a.startsWith(id+':')&&!w.b.startsWith(id+':'));
+  for(const k of['red','black'])if(U.meter[k]&&U.meter[k].startsWith(id+':'))U.meter[k]=null}else S.wires=S.wires.filter(w=>w.id!==U.sel[1]);
+  if(U.meter.clamp&&U.meter.clamp[1]===U.sel[1])U.meter.clamp=null;U.sel=null;update()}
+function undo(){if(locked()||!hist.length)return;S=JSON.parse(hist.pop());U.sel=null;U.wire=null;update()}
+function setMode(m){U.mode=m;U.wire=null;U.place=null;U.drag=null;U.diag.pick=false;render()}
+$('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.mode)});
+$('fn').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;U.meter.fn=b.dataset.fn;if(U.mode!=='mes')U.mode='mes';render()});
+$('undo').onclick=undo;$('rot').onclick=rotate;$('del').onclick=del;
+$('anim').onchange=e=>{U.anim=e.target.checked;render()};
+const zoomBy=f=>{U.fit=false;U.zoom=Math.max(0.4,Math.min(4,U.zoom*f));render()};
+$('zi').onclick=()=>zoomBy(1.15);$('zo').onclick=()=>zoomBy(1/1.15);$('zfit').onclick=()=>{U.fit=true;fit();render()};
+function fit(){if(!S)return;const sh=$('sheet'),aw=sh.parentElement.clientWidth-2,top=sh.getBoundingClientRect().top+window.scrollY-window.scrollY,ah=window.innerHeight-Math.max(60,sh.getBoundingClientRect().top)-($('log').offsetHeight?$('log').offsetHeight+10:0)-10;
+  const h=Math.max(innerWidth<=900?Math.min(560,Math.max(360,innerHeight-90)):300,ah);let mx=0,my=0;const ext=p=>{mx=Math.max(mx,p[0]);my=Math.max(my,p[1])};
+  for(const c of S.comps){const b=T[c.type].bbox;for(const q of[[b[0],b[1]],[b[2],b[3]],[b[0],b[3]],[b[2],b[1]]]){const r=rotP(q,c.rot);ext([c.x+r[0],c.y+r[1]])}}
+  for(const w of S.wires)w.pts.forEach(ext);
+  const nw=Math.max(40,Math.ceil(mx)+3),nh=Math.max(26,Math.ceil(my)+5);U.zoom=Math.max(0.25,Math.min(2.2,aw/(nw*G),h/(nh*G)));
+  W=Math.max(nw,Math.floor(aw/(G*U.zoom)));H=Math.max(nh,Math.floor(h/(G*U.zoom)))}
+function panels(){document.body.classList.toggle('nopal',!!U.nopal);document.body.classList.toggle('noside',!!U.noside);$('tpal').classList.toggle('on',!U.nopal);$('tside').classList.toggle('on',!U.noside);try{localStorage.setItem('atelier-panneaux',JSON.stringify([!!U.nopal,!!U.noside]))}catch{}if(U.fit)fit();render()}
+$('tpal').onclick=()=>{U.nopal=!U.nopal;panels()};$('tside').onclick=()=>{U.noside=!U.noside;panels()};
+let rzT=0;const refit=()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if(U.fit){fit();renderSheet()}},80)};
+window.addEventListener('resize',refit);if(window.ResizeObserver)new ResizeObserver(refit).observe($('sheet').parentElement);
+document.addEventListener('fullscreenchange',()=>{$('fs').textContent=document.fullscreenElement?'Quitter le plein écran':'Plein écran';U.fit=true;refit()});
+$('fs').onclick=()=>{if(document.fullscreenElement){document.exitFullscreen();return}const el=document.documentElement;
+  if(document.fullscreenEnabled&&el.requestFullscreen)el.requestFullscreen().catch(()=>window.open(location.href,'_blank'));else window.open(location.href,'_blank')};
+if(innerWidth<=900&&innerHeight<600){document.querySelector('.mm').classList.add('min');$('mmtog').textContent='Agrandir';$('mmtog').setAttribute('aria-expanded','false')}
+$('mmtog').onclick=()=>{const m=document.querySelector('.mm'),mn=m.classList.toggle('min');$('mmtog').textContent=mn?'Agrandir':'Réduire';$('mmtog').setAttribute('aria-expanded',String(!mn))};
+$('sheet').addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();zoomBy(e.deltaY<0?1.1:1/1.1)},{passive:false});
+$('clrp').onclick=()=>{U.meter.red=U.meter.black=U.meter.clamp=null;render()};
+$('note').onclick=()=>{const r=meter();if(!r.txt){addLog('Rien à noter : placez d\'abord les pointes ou la pince.');render();return}U.rel.push({t:r.txt,v:`${r.v} ${r.u}`,c:stateDesc()});render()};
+$('role').onclick=()=>{if(U.role==='stu')toForm(document.getElementById('pin2')?.value||'');else toStu()};
+function toStu(){U.role='stu';U.lockHash=S.pinHash||'';hist=[];U.sel=null;U.diag={pick:false,target:null,tries:0,fb:null};if(S.locked&&U.mode==='edit')U.mode='op';update()}
+function toForm(code){if(U.lockHash&&hpin(code)!==U.lockHash){U.diag.fb=['bad','Code formateur incorrect.'];render();return}U.role='form';U.lockHash='';U.diag.fb=null;render();save()}
+// palette
+$('pal').innerHTML=PAL.map(([g,ts])=>`<h3>${g}</h3>`+ts.map(t=>{const d=T[t],b=d.bbox,c=mk(t,0,0);nid--;const pad=8;
+  return`<button data-t="${t}" title="${esc(d.name)}"><svg viewBox="${b[0]*G-pad} ${b[1]*G-pad} ${(b[2]-b[0])*G+2*pad} ${(b[3]-b[1])*G+2*pad}"><g class="sym">${d.draw(c,0)}</g></svg>${esc(d.name)}</button>`}).join('')).join('');
+$('pal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(locked()){addLog('Câblage verrouillé par le formateur.');render();return}U.mode='edit';U.wire=null;U.place=b.dataset.t;render()});
+// panneaux : délégation
+document.querySelector('.side').addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='wcol'){U.wcol=t.value;return}
+  if(t.id==='ttl'){snap();S.title=t.value;update();return}
+  const sk={ssub:'subtitle',snote:'note',scl:'cartL',scr:'cartR'}[t.id];if(sk){snap();S[sk]=t.value;renderSheet();save();return}
+  if(t.id==='cons'){S.consigne=t.value;save();return}
+  if(t.id==='lck'){S.locked=t.checked;save();return}
+  if(t.id==='pin'){const v=t.value.trim();if(v){S.pinHash=hpin(v);addLog('Code formateur enregistré.',1)}t.value='';t.placeholder='défini (vide = inchangé)';$('log').innerHTML=U.log.map(l=>`<div class="${l.ok?'ok':''}">${esc(l.m)}</div>`).join('');save();return}
+  if(t.dataset.wp){const w=wById(U.sel[1]);snap();const k=t.dataset.wp;w[k]=k==='faultR'?+t.value:t.value;update();return}
+  if(t.dataset.cp){const c=byId(U.sel[1]);snap();const k=t.dataset.cp;
+    if(k==='label')c.label=t.value.trim();else if(k==='fault')c.fault=t.value;else if(k==='faultR')c.faultR=+t.value;
+    else{const p=k.slice(2);c.props[p]=STRP.includes(p)?t.value:Math.max(0,+t.value||0)}update()}
+});
+document.querySelector('.side').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.id==='toStu')toStu();else if(t.id==='toForm')toForm($('pin2').value);
+  else if(t.id==='pick'){U.diag.pick=!U.diag.pick;U.mode='mes';render()}
+  else if(t.id==='valid')validate();
+  else if(t.id==='relx'){U.rel=[];render()}
+  else if(t.id==='relc'){const txt='#\tMesure\tValeur\tÉtat des appareils\n'+U.rel.map((r,i)=>`${i+1}\t${r.t}\t${r.v}\t${r.c}`).join('\n');copy(txt,'Tableau des relevés copié.')}
+  else if(t.dataset.ex){if(U.role!=='stu')snap();load(EX[+t.dataset.ex].make());}
+  else if(t.id==='new'){if(U.role!=='stu')snap();load(blank())}
+  else if(t.id==='exp'){if(U.role==='stu')copy(enc({...S,role:'stu'}),'Schéma copié (format stagiaire, pannes masquées).');else copy(JSON.stringify(S),'Schéma copié (format formateur, pannes lisibles) : à garder pour vous.')}
+  else if(t.id==='expStu'){if(!S.pinHash){addLog('Définissez d\'abord un code formateur : sans lui, un stagiaire pourrait repasser en mode formateur.');render();return}copy(enc({...S,role:'stu'}),'Exercice copié pour les stagiaires : collez-le dans « Exporter / importer » de leur atelier.')}
+  else if(t.id==='imp'){if(!importText($('io').value))addLog('Texte illisible : ce n\'est pas un schéma exporté par l\'atelier.');render()}
+});
+$('fileIn').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{if(!importText(t))addLog('Fichier illisible.');render()})});
+function copy(txt,msg){const fb=()=>{$('io').value=txt;$('io').closest('details').open=true;addLog('Copie refusée par le navigateur : le texte est dans la zone d\'export, sélectionnez-le.');render()};try{navigator.clipboard.writeText(txt).then(()=>{addLog(msg,1);render()},fb)}catch{fb()}}
+function validate(){const dg=U.diag,f=faults();dg.tries++;const nat=$('nat').value;const hit=f.find(x=>x[0]===dg.target[0]&&x[1]===dg.target[1]);
+  if(!hit)dg.fb=['bad','Cet élément fonctionne correctement. Reprenez vos mesures en partant de la source.'];
+  else if(FCAT[hit[2]]!==nat)dg.fb=['bad','Bon élément, mais la nature du défaut n\'est pas la bonne. Que montrent vos mesures (tension, continuité) ?'];
+  else{const o=dg.target[0]==='c'?byId(dg.target[1]):wById(dg.target[1]);o.fault='';dg.fb=['good',`Diagnostic juste en ${dg.tries} essai${dg.tries>1?'s':''} avec ${U.rel.length} relevé${U.rel.length>1?'s':''}. L'élément a été remplacé : vérifiez maintenant le bon fonctionnement.`];dg.target=null;simulate()}
+  render();save()}
+/* format stagiaire : texte brouillé (dissuasif, pas un chiffrement fort) */
+const PFX='ATELIER-ETU1:';
+function ks(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)&255}}
+function enc(o){const b=new TextEncoder().encode(JSON.stringify(o)),salt=crypto.getRandomValues(new Uint32Array(1))[0],r=ks(salt^0x5eC7A11E),out=new Uint8Array(b.length+4);
+  new DataView(out.buffer).setUint32(0,salt);for(let i=0;i<b.length;i++)out[i+4]=b[i]^r();let s='';for(let i=0;i<out.length;i+=8192)s+=String.fromCharCode(...out.subarray(i,i+8192));return PFX+btoa(s)}
+function dec(t){const bin=atob(t.slice(PFX.length).replace(/\s+/g,'')),u=Uint8Array.from(bin,ch=>ch.charCodeAt(0));const salt=new DataView(u.buffer).getUint32(0),r=ks(salt^0x5eC7A11E);const b=u.slice(4);for(let i=0;i<b.length;i++)b[i]^=r();return JSON.parse(new TextDecoder().decode(b))}
+function hpin(code){const str='atelier-schemas|'+String(code).trim();let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<str.length;i++){const ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(h2>>>0).toString(16).padStart(8,'0')+(h1>>>0).toString(16).padStart(8,'0')}
+function importText(t){try{t=String(t).trim();const stu=t.startsWith(PFX);const o=stu?dec(t):JSON.parse(t);if(!o||!Array.isArray(o.comps))return false;
+  if(stu){o.role='stu';load(o);U.lockHash=S.pinHash||'';hist=[];addLog('Exercice chargé en mode étudiant.',1)}else{if(U.role!=='stu')snap();delete o.role;load(o);addLog('Schéma chargé.',1)}save();return true}catch{return false}}
+function save(){try{localStorage.setItem('atelier-schemas-v1',JSON.stringify(U.role==='stu'?{E:enc(S),role:'stu',lockHash:U.lockHash}:{S,role:U.role}))}catch{}}
+function load(o){const{role:_r,n2:_n,ka:_k,pin,...rest}=o;S=Object.assign(blank(),rest);U.pressed=null;for(const c of S.comps||[])if(['bp','bpnf','bpl'].includes(c.type)){c.st.p=false;c.st.hold=false}if(pin&&!S.pinHash)S.pinHash=hpin(pin);fixIds();U.sel=null;U.wire=null;U.place=null;U.meter={fn:U.meter.fn,red:null,black:null,clamp:null};U.rel=[];U.diag={pick:false,target:null,tries:0,fb:null};U.log=[];
+  if(o.role)U.role=o.role;if(U.role==='stu'&&S.locked&&U.mode==='edit')U.mode='op';simulate();if(U.fit)fit();render();save()}
+
+/* ---------- exemples ---------- */
+function kit(title){const s=blank();s.title=title;nid=1;const C=(...a)=>{const c=mk(...a);s.comps.push(c);return c};const Wr=(a,ai,b,bi,color,pts=[])=>{const w={id:'w'+(nid++),a:a.id+':'+ai,b:b.id+':'+bi,pts,color,fault:'',faultR:50};s.wires.push(w);return w};
+  const head=(In=10)=>{const src=C('src_ac',2,4,0,'Réseau');const q=C('disj2',8,5,0,'Q1',{In});Wr(src,0,q,0,'phase');Wr(src,1,q,2,'neutre');return{src,q}};return{s,C,Wr,head}}
+function exVV(){const{s,C,Wr,head}=kit('Va-et-vient — schéma multifilaire développé');const{src,q}=head();
+  const s1=C('vv',15,5,0,'S1'),s2=C('vv',25,5,2,'S2'),e=C('lampe',28,8,1,'E1');
+  Wr(q,1,s1,0,'phase');Wr(s1,1,s2,2,'navette');const n2=Wr(s1,2,s2,1,'navette');Wr(s2,0,e,0,'phase');Wr(e,1,q,3,'neutre',[[28,13],[13,13],[13,7]]);Wr(src,2,e,2,'pe',[[6,15],[30,15]]);s.n2=n2.id;return s}
+function exTL(){const{s,C,Wr,head}=kit('Télérupteur 3 BP — schéma multifilaire développé');const{src,q}=head();
+  const B=(x,y)=>C('borne',x,y);const b0=B(14,5),j1=B(14,8),j2=B(14,11),k1=B(20,8),k2=B(20,11),nb=B(13,20),nb2=B(26,20);
+  const bp=[8,11,14].map((y,i)=>C('bp',15,y,0,'S'+(i+1)));const tl=C('telerupteur',26,8,0,'TL1'),e=C('lampe',29,15,1,'E1');
+  Wr(q,1,b0,0,'phase');Wr(b0,0,tl,2,'phase',[[29,5]]);Wr(b0,0,j1,0,'phase');Wr(j1,0,bp[0],0,'phase');Wr(j1,0,j2,0,'phase');Wr(j2,0,bp[1],0,'phase');Wr(j2,0,bp[2],0,'phase',[[14,14]]);
+  Wr(bp[0],1,k1,0,'phase');Wr(bp[1],1,k2,0,'phase');Wr(bp[2],1,k2,0,'phase',[[20,14]]);Wr(k2,0,k1,0,'phase');Wr(k1,0,tl,0,'phase');
+  Wr(tl,3,e,0,'phase');Wr(q,3,nb,0,'neutre',[[13,7]]);Wr(nb,0,nb2,0,'neutre');Wr(nb2,0,tl,1,'neutre');Wr(nb2,0,e,1,'neutre',[[29,20]]);Wr(src,2,e,2,'pe',[[6,22],[31,22]]);return s}
+function exMOT(){const{s,C,Wr,head}=kit('Démarrage direct avec auto-maintien — commande et puissance');const{src,q}=head(16);
+  const B=(x,y)=>C('borne',x,y);const p1=B(16,5),p2=B(26,5),j=B(16,11),j2=B(16,16),n1=B(16,24),n2=B(26,24);
+  const s1=C('bpnf',16,7,1,'S1'),s2=C('bp',16,12,1,'S2'),ka=C('contactNO',19,12,1,'KM1',{bornes:'13-14'}),km=C('bobine',16,18,1,'KM1'),kp=C('contactNO',26,8,1,'KM1',{bornes:'1-2'}),m=C('moteur',26,13,1,'M1');
+  Wr(q,1,p1,0,'phase');Wr(p1,0,p2,0,'phase');Wr(p1,0,s1,0,'phase');Wr(s1,1,j,0,'phase');Wr(j,0,s2,0,'phase');Wr(j,0,ka,0,'phase',[[19,11]]);Wr(s2,1,j2,0,'phase');Wr(ka,1,j2,0,'phase',[[19,16]]);Wr(j2,0,km,0,'phase');
+  Wr(km,1,n1,0,'neutre');Wr(q,3,n1,0,'neutre',[[13,7],[13,24]]);Wr(n1,0,n2,0,'neutre');Wr(p2,0,kp,0,'phase');Wr(kp,1,m,0,'phase');Wr(m,1,n2,0,'neutre');Wr(src,2,m,2,'pe',[[6,27],[28,27]]);s.ka=ka.id;return s}
+
+/* ---------- schémas du cours (fidèles aux planches TP EEB) ---------- */
+function kit2(title,sub,cart,note){const s=blank();s.title=title;s.subtitle=sub;s.cartL=cart;s.note=note||'';nid=1;
+  const C=(...a)=>{const c=mk(...a);s.comps.push(c);return c};
+  const Wr=(a,ai,b,bi,color,pts=[])=>{const w={id:'w'+(nid++),a:a.id+':'+ai,b:b.id+':'+bi,pts,color,fault:'',faultR:50};s.wires.push(w);return w};
+  const A=(role,x,y)=>C('arr',x,y,0,'',{role}),B=(x,y)=>C('borne',x,y),Tx=(x,y,text,col='phase',size=11)=>C('texte',x,y,0,'',{text,col,size});
+  const Q=(x,y,label,In,fn='')=>C('disj2',x,y,0,label,{In,fn});
+  const L=(x,y,rot,label,lab)=>{const c=C('lampe',x,y,rot,label);if(lab)c.lab=lab;return c};
+  return{s,C,Wr,A,B,Tx,Q,L}}
+function ex9(){const{s,C,Wr,A,Tx,Q,L}=kit2('Simple allumage — schéma multifilaire développé','État représenté : S1 ouvert → E1 éteinte','TP EEB — CP1 — Schéma n°9');
+  const aL=A('L',2,6),aN=A('N',2,8),aP=A('PE',2,18),q=Q(5,6,'Q1',10),s1=C('inter',14,6,0,'S1'),e=L(24,9,1,'E1',[-1.4,2.3,'end']);
+  Wr(aL,0,q,0,'phase');Wr(aN,0,q,2,'neutre');Wr(q,1,s1,0,'phase');Wr(s1,1,e,0,'phase',[[24,6]]);Wr(e,1,q,3,'neutre',[[24,15],[11,15],[11,8]]);Wr(aP,0,e,2,'pe',[[28,18],[28,11]]);
+  Tx(10.4,7.4,'1,5 mm²');Tx(19.5,5.4,'retour');Tx(26.6,10.4,'PE','pe',10);return s}
+function ex3(){const{s,C,Wr,A,B,Tx,Q,L}=kit2('Télérupteur 3 BP — commande séparée 2 A — multifilaire développé','État représenté : repos — BP relâchés, contact TL1 ouvert → E1 éteinte','TP EEB — CP1 — Schéma n°3');
+  const aL=A('L',2,6),aN=A('N',2,8),aP=A('PE',2,28),bL=B(4,6),bN=B(3,8),q1=Q(6,6,'Q1',10,'éclairage'),q2=Q(6,12,'Q2',2,'commande');
+  Wr(aL,0,bL,0,'phase');Wr(bL,0,q1,0,'phase');Wr(bL,0,q2,0,'phase',[[4,12]]);Wr(aN,0,bN,0,'neutre');Wr(bN,0,q1,2,'neutre');Wr(bN,0,q2,2,'neutre',[[3,14]]);
+  const bp=[12,15,18].map((y,i)=>C('bp',15,y,0,'S'+(i+1)));const tl=C('telerupteur',24,13,0,'TL1'),e=L(27,21,1,'E1',[1.6,2.3,'start']);
+  Wr(q2,1,bp[0],0,'phase');Wr(bp[0],0,bp[1],0,'phase');Wr(bp[1],0,bp[2],0,'phase');Wr(bp[0],1,bp[1],1,'phase');Wr(bp[1],1,bp[2],1,'phase');
+  Wr(bp[0],1,tl,0,'phase',[[24,12]]);Wr(tl,1,q2,3,'neutre',[[24,21],[13,21],[13,14]]);
+  Wr(q1,1,tl,2,'phase',[[27,6]]);Wr(tl,3,e,0,'phase');Wr(q1,3,e,1,'neutre',[[31,8],[31,26],[27,26]]);Wr(aP,0,e,3,'pe',[[23,28],[23,23],[25,23]]);
+  Tx(13,7.4,'1,5 mm²');Tx(10.6,13.4,'1,5 mm²');Tx(19.5,11.4,'commande');Tx(27.6,19.6,'retour');Tx(23.3,22.4,'PE','pe',10);return s}
+function ex4(){const{s,C,Wr,A,B,Tx,Q,L}=kit2('Mini-tableau — ID + éclairage (va-et-vient) + prises — multifilaire développé','État représenté : S1 sur navette 1, S2 sur navette 1 → E1 allumée','TP EEB — CP1 — Schéma n°4');
+  const aL=A('L',2,7),aN=A('N',2,9),aP=A('PE',2,33),id=C('idiff',4,7,0,'Q0',{In:40,IDn:30});Wr(aL,0,id,0,'phase');Wr(aN,0,id,2,'neutre');
+  const bL=B(14,13),bN=B(12,15);Wr(id,1,bL,0,'phase',[[14,7]]);Wr(id,3,bN,0,'neutre',[[12,9]]);
+  const q1=Q(16,13,'Q1',10,'éclairage'),q2=Q(16,28,'Q2',20,'prises');Wr(bL,0,q1,0,'phase');Wr(bN,0,q1,2,'neutre');Wr(bL,0,q2,0,'phase',[[14,28]]);Wr(bN,0,q2,2,'neutre',[[12,30]]);
+  const s1=C('vv',25,13,0,'S1',{},{pos:1}),s2=C('vv',39,13,2,'S2',{},{pos:2});s2.lab=[-1.5,-1.9];const e=L(42,15,1,'E1',[-1.4,2.3,'end']);
+  Wr(q1,1,s1,0,'phase');Wr(s1,1,s2,2,'navette');Wr(s1,2,s2,1,'navette');Wr(s2,0,e,0,'phase',[[42,13]]);Wr(e,1,q1,3,'neutre',[[42,20],[22,20],[22,15]]);
+  const x1=C('prise',27,26,0,'X1'),x2=C('prise',35,26,0,'X2'),bx=B(27,28),bx2=B(28,30),bp1=B(29,33),bp2=B(37,33);
+  Wr(q2,1,bx,0,'phase');Wr(bx,0,x1,0,'phase');Wr(bx,0,x2,0,'phase',[[35,28]]);Wr(q2,3,bx2,0,'neutre');Wr(bx2,0,x1,1,'neutre');Wr(bx2,0,x2,1,'neutre',[[36,30]]);
+  Wr(aP,0,bp1,0,'pe');Wr(bp1,0,x1,2,'pe');Wr(bp1,0,bp2,0,'pe');Wr(bp2,0,x2,2,'pe');Wr(bp2,0,e,2,'pe',[[46,33],[46,17]]);
+  Tx(20.2,14.4,'1,5 mm²');Tx(20.2,29.4,'2,5 mm²');Tx(30.5,11.4,'navette 1','navette',10);Tx(30.5,15.4,'navette 2','navette',10);Tx(44.6,16.4,'PE','pe',10);return s}
+/* minuterie ELPA 8 : n°5 (4 conducteurs), n°6 (3 conducteurs), n°16 (4 conducteurs, BP lumineux) */
+function exMin(k){const four=k!==6,bpl=k===16;
+  const t={5:['Minuterie T1 (type ELPA 8) — raccordement 4 conducteurs','BP entre L et borne 4 ; lampes entre borne 3 et N. Câble : L – 4 – 3 – N.  État : repos.'],
+    6:['Minuterie T1 (type ELPA 8) — raccordement 3 conducteurs','BP entre borne 4 et N ; lampes entre borne 3 et N. Câble : 4 – N – 3. Interdit pour les installations neuves (notice).  État : repos.'],
+    16:['Minuterie T1 (Theben ELPA 8) — 3 BP lumineux — raccordement 4 conducteurs','BP lumineux entre L et borne 4 ; lampes entre borne 3 et N (selon la notice ELPA 8).\nÉtat représenté : repos — voyants allumés, contact T1 ouvert, E1 et E2 éteintes.']}[k];
+  const{s,C,Wr,A,B,Tx,Q,L}=kit2(t[0],t[1],'TP EEB — CP1 — Schéma n°'+k,bpl?'Câble 5G1,5 (tableau → boîte BD) : marron = retour lampes (3) · bleu = N · vert/jaune = PE · noir = phase BP (L) · gris = commande (4)':'');
+  const o=bpl?1:0,y0=6+o,dy=bpl?5:4,r=[0,1,2].map(i=>14+o+i*dy),nl=bpl?2:3,yb=r[2]+5,yp=yb+2;
+  const aL=A('L',2,y0),aN=A('N',2,y0+2),aP=A('PE',2,yp),q=Q(5,y0,'Q1',10);Wr(aL,0,q,0,'phase');Wr(aN,0,q,2,'neutre');
+  const T1=C('minut',10,12+o,0,'T1',{ref:bpl?'ELPA 8':''});const tL=12+o,tB=19+o;
+  const S_=r.map((y,i)=>C(bpl?'bpl':'bp',20,y,0,'S'+(i+1)));
+  const lx=four?27:25,E=r.slice(0,nl).map((y,i)=>L(lx,y,0,'E'+(i+1)));
+  // neutre : bus en bas
+  const nb=B(11,yb);Wr(q,3,nb,0,'neutre',[[9,y0+2],[9,yb]]);Wr(T1,2,nb,0,'neutre');
+  // commande (4) : rail gauche des BP
+  const l2=B(19,r[1]),l3=B(19,r[2]);Wr(T1,3,l3,0,'phase',[[13,yb-2],[19,yb-2]]);Wr(l3,0,S_[2],0,'phase');Wr(l3,0,l2,0,'phase');Wr(l2,0,S_[1],0,'phase');Wr(l2,0,S_[0],0,'phase',[[19,r[0]]]);
+  Tx(13.6,yb-2.6,'commande (4)');
+  if(four){const bL=B(11,y0);Wr(q,1,bL,0,'phase');Wr(bL,0,T1,0,'phase');
+    const r1=B(24,r[0]),r2=B(24,r[1]);Wr(bL,0,r1,0,'phase',[[24,y0]]);Wr(r1,0,S_[0],1,'phase');Wr(r1,0,r2,0,'phase');Wr(r2,0,S_[1],1,'phase');Wr(r2,0,S_[2],1,'phase',[[24,r[2]]]);
+    const lr=[B(26,r[0]),B(26,r[1])];Wr(T1,1,lr[0],0,'phase',[[13,tL-2],[26,tL-2]]);Wr(lr[0],0,E[0],0,'phase');Wr(lr[0],0,lr[1],0,'phase');Wr(lr[1],0,E[1],0,'phase');if(nl>2)Wr(lr[1],0,E[2],0,'phase',[[26,r[2]]]);
+    const nr=r.slice(0,nl).map((y,i)=>i?B(32,y):null);Wr(E[0],1,nr[1],0,'neutre',[[32,r[0]]]);for(let i=1;i<nl;i++){Wr(E[i],1,nr[i],0,'neutre');if(i<nl-1)Wr(nr[i],0,nr[i+1],0,'neutre')}Wr(nb,0,nr[nl-1],0,'neutre',[[32,yb]]);
+  }else{Wr(q,1,T1,0,'phase',[[11,y0]]);
+    const nr=[B(24,r[0]),B(24,r[1]),B(24,r[2])];for(let i=0;i<3;i++){Wr(S_[i],1,nr[i],0,'neutre');Wr(nr[i],0,E[i],0,'neutre')}Wr(nr[0],0,nr[1],0,'neutre');Wr(nr[1],0,nr[2],0,'neutre');Wr(nb,0,nr[2],0,'neutre',[[24,yb]]);
+    const rr=[B(30,r[0]),B(30,r[1])];Wr(T1,1,rr[0],0,'phase',[[13,tL-2],[30,tL-2]]);Wr(rr[0],0,E[0],1,'phase');Wr(rr[0],0,rr[1],0,'phase');Wr(rr[1],0,E[1],1,'phase');Wr(rr[1],0,E[2],1,'phase',[[30,r[2]]]);}
+  Tx(14,tL-2.6,'retour lampes (3)');Tx(11.6,y0+1.4,'1,5 mm²');
+  for(let i=0;i<nl-1;i++)Wr(E[i],3,E[i+1],2,'pe');Wr(aP,0,E[nl-1],3,'pe',[[lx+2,yp]]);
+  if(bpl){Tx(20,r[2]+3.2,'voyants en parallèle sur les contacts','gris',10);Tx(lx+2.6,r[1]+3.6,'PE','pe',10)}
+  return s}
+function ex8(){const{s,C,Wr,A,B,Tx,Q,L}=kit2('Horloge IHP1 — alimentation 2 A séparée / éclairage 10 A — multifilaire développé','Contact C1 libre de potentiel : chaque circuit revient au neutre de sa propre protection.  État : C1 ouvert, E1 éteinte.','TP EEB — CP1 — Schéma n°8');
+  const aL=A('L',2,6),aN=A('N',2,8),aP=A('PE',2,36),bL=B(4,6),bN=B(3,8),q2=Q(6,6,'Q2',2,'alimentation horloge'),q1=Q(6,12,'Q1',10,'éclairage');
+  Wr(aL,0,bL,0,'phase');Wr(bL,0,q2,0,'phase');Wr(bL,0,q1,0,'phase',[[4,12]]);Wr(aN,0,bN,0,'neutre');Wr(bN,0,q2,2,'neutre');Wr(bN,0,q1,2,'neutre',[[3,14]]);
+  const h=C('horloge',22,22,0,'IHP1'),e=L(17,16,1,'E1',[1.4,2.3,'start']);
+  Wr(q2,1,h,3,'phase',[[34,6],[34,34],[26,34]]);Wr(q2,3,h,1,'neutre',[[26,8]]);Wr(q1,1,h,2,'phase',[[31,12],[31,33],[23,33]]);
+  Wr(q1,3,e,0,'neutre',[[17,14]]);Wr(e,1,h,0,'phase',[[17,21],[23,21]]);Wr(aP,0,e,3,'pe',[[14,36],[14,18]]);
+  Tx(12,7.4,'1,5 mm²');Tx(12,13.4,'1,5 mm²');Tx(18.6,20.4,'retour (2)');Tx(13.4,17.4,'PE','pe',10);return s}
+function ex10(){const{s,C,Wr,A,B,Tx,Q,L}=kit2('Variateur V1 (type Theben DIMAX 532 plus) — 3 BP — multifilaire développé',"BP entre L et A1 ; A2 et N au neutre ; L' → E1 → N (selon la notice).  État : repos, E1 éteinte.",'TP EEB — CP1 — Schéma n°10');
+  const aL=A('L',2,6),aN=A('N',2,8),aP=A('PE',2,36),q=Q(5,6,'Q1',10);Wr(aL,0,q,0,'phase');Wr(aN,0,q,2,'neutre');
+  const bL=B(13,6),bN=B(11,8),bN2=B(24,8);Wr(q,1,bL,0,'phase');Wr(q,3,bN,0,'neutre');Wr(bN,0,bN2,0,'neutre');
+  const bp=[12,15,18].map((y,i)=>C('bp',15,y,0,'S'+(i+1))),l1=B(13,12),l2=B(13,15),r1=B(19,12),r2=B(19,15);
+  Wr(bL,0,l1,0,'phase');Wr(l1,0,bp[0],0,'phase');Wr(l1,0,l2,0,'phase');Wr(l2,0,bp[1],0,'phase');Wr(l2,0,bp[2],0,'phase',[[13,18]]);
+  Wr(bp[0],1,r1,0,'phase');Wr(bp[1],1,r2,0,'phase');Wr(r1,0,r2,0,'phase');Wr(r2,0,bp[2],1,'phase',[[19,18]]);
+  const v=C('variateur',20,14,0,'V1');v.lab=[19.4-20,20-14,'end'];const e=L(19,27,1,'E1',[-1.4,2.3,'end']);
+  Wr(r1,0,v,0,'phase',[[21,12]]);Wr(bN2,0,v,1,'neutre');Wr(bN2,0,v,2,'neutre',[[28,8],[28,20]]);Wr(bL,0,v,4,'phase',[[31,6],[31,26],[24,26]]);
+  Wr(v,3,e,0,'phase',[[21,25],[19,25]]);Wr(e,1,bN,0,'neutre',[[19,33],[11,33]]);Wr(aP,0,e,2,'pe',[[23,36],[23,29]]);
+  Tx(9.6,7.4,'1,5 mm²');Tx(19.6,11.4,'commande (A1)');Tx(15,25.6,"L' (variée)");Tx(21.6,28.4,'PE','pe',10);return s}
+function ex17(){const{s,C,Wr,A,B,Tx,Q}=kit2('Chauffe-eau sur contacteur HP/HC KM1 piloté par S4 (contact Linky) — multifilaire','Commande : Q2 → S4 → A1 → bobine KM1 → A2 → N de Q2.  Puissance : Q1 → contacts KM1 (1-2 phase, 3-4 neutre) → X1 → N.\nÉtat représenté : S4 ouvert (heures pleines), bobine non alimentée, contacts KM1 ouverts, commande manuelle sur AUTO → chauffe-eau non alimenté.','TP EEB — ESPACE 1 — Schéma n°17');
+  const aL=A('L',2,7),aN=A('N',2,9),aP=A('PE',2,37),id=C('idiff',4,7,0,'Q0',{In:63,IDn:30,fn:'type A'});Wr(aL,0,id,0,'phase');Wr(aN,0,id,2,'neutre');
+  const bL=B(14,14),bN=B(12,16);Wr(id,1,bL,0,'phase',[[14,7]]);Wr(id,3,bN,0,'neutre',[[12,9]]);
+  const q1=Q(16,14,'Q1',20,'chauffe-eau — C5'),q2=Q(16,31,'Q2',2,'commande — C8');Wr(bL,0,q1,0,'phase');Wr(bN,0,q1,2,'neutre');Wr(bL,0,q2,0,'phase',[[14,31]]);Wr(bN,0,q2,2,'neutre',[[12,33]]);
+  const s4=C('inter',23,31,0,'S4 (Linky)'),km=C('kmhphc',33,21,0,'KM1'),x1=C('prise',43,31,0,'X1',{charge:2200},{plug:true});x1.lab=[-1.2,-1.4,'end'];
+  Wr(q2,1,s4,0,'phase');Wr(s4,1,km,0,'phase',[[28,31],[28,19],[33,19]]);Wr(km,1,q2,3,'neutre',[[33,33]]);
+  Wr(q1,1,km,4,'phase',[[38,14]]);Wr(q1,3,km,2,'neutre',[[36,16]]);Wr(km,5,x1,0,'phase',[[38,32],[43,32]]);Wr(km,3,x1,1,'neutre',[[36,34],[44,34]]);Wr(aP,0,x1,2,'pe',[[45,37]]);
+  Tx(21,15.4,'2,5 mm²');Tx(19.6,32.6,'1,5 mm²');Tx(24.4,25,'commande',undefined,10);Tx(46.2,30,'(prise chauffe-eau)','noir',11);Tx(45.4,35.4,'PE','pe',10);return s}
+const EX=[
+ {g:'Schémas du cours (planches TP EEB)'},
+ {n:'n°9 — Simple allumage',make:ex9},{n:'n°3 — Télérupteur 3 BP, commande 2 A',make:ex3},{n:'n°4 — Mini-tableau ID, va-et-vient, prises',make:ex4},
+ {n:'n°5 — Minuterie ELPA 8, 4 conducteurs',make:()=>exMin(5)},{n:'n°6 — Minuterie ELPA 8, 3 conducteurs',make:()=>exMin(6)},{n:'n°16 — Minuterie, 3 BP lumineux',make:()=>exMin(16)},
+ {n:'n°8 — Horloge IHP1 (SYN 160 a)',make:ex8},{n:'n°10 — Variateur V1 (DIMAX 532 plus)',make:ex10},{n:'n°17 — Chauffe-eau HP/HC (contact Linky)',make:ex17},
+ {g:'Autres exemples'},
+ {n:'Va-et-vient (source de TP)',make:exVV},{n:'Télérupteur 3 BP (version simple)',make:exTL},{n:'Démarrage moteur (KM, auto-maintien)',make:exMOT},
+ {n:'Dépannage : va-et-vient',make:()=>{const s=exVV();s.title='Dépannage n°1 — va-et-vient';s.wires.find(w=>w.id===s.n2).fault='open';s.locked=true;
+   s.consigne="Symptôme : E1 ne s'allume que pour certaines positions de S1 et S2.\nManœuvrez, relevez les tensions et continuités utiles, puis désignez l'élément défectueux.";s.role='stu';return s}},
+ {n:'Dépannage : démarrage moteur',make:()=>{const s=exMOT();s.title='Dépannage n°2 — démarrage direct';s.comps.find(c=>c.id===s.ka).fault='open';s.locked=true;
+   s.consigne="Symptôme : M1 tourne tant qu'on appuie sur S2 (marche), mais s'arrête dès qu'on relâche le bouton.\nRelevez les mesures utiles et désignez l'élément défectueux.";s.role='stu';return s}}];
+$('exl').innerHTML=EX.map((x,i)=>x.g?`<div class="small" style="margin-top:6px;font-weight:600">${esc(x.g)}</div>`:`<button data-ex="${i}">${esc(x.n)}</button>`).join('');
+
+setInterval(()=>{if(!S)return;const now=Date.now();let act=false;
+  for(const c of S.comps){if(c.type==='minut'&&c.st.until>0){act=true;if(c.st.until<=now){c.st.until=0;}}
+    if(c.type==='variateur'&&c.st.inp&&now-c.st.t0>=400){act=true;c.st.long=true;if(!c.st.on)c.st.on=true;else c.st.level=Math.min(1,Math.max(0.1,(c.st.level||1)+0.06*(c.st.dir||1)))}}
+  if(act){simulate();renderSheet();renderMeter()}},200);
+
+/* ---------- démarrage ---------- */
+U.wcol='phase';
+let saved=null;try{saved=JSON.parse(localStorage.getItem('atelier-schemas-v1')||'null')}catch{}
+U.fit=true;try{const pp=JSON.parse(localStorage.getItem('atelier-panneaux')||'null');if(pp){U.nopal=pp[0];U.noside=pp[1]}}catch{}document.body.classList.toggle('nopal',!!U.nopal);document.body.classList.toggle('noside',!!U.noside);$('tpal').classList.toggle('on',!U.nopal);$('tside').classList.toggle('on',!U.noside);fit();
+if(saved&&saved.E){try{const o=dec(saved.E);o.role='stu';load(o);U.lockHash=saved.lockHash||''}catch{load(exVV())}}
+else if(saved&&saved.S&&Array.isArray(saved.S.comps)){load({...saved.S,role:saved.role})}else{load(exVV());U.mode='op';render()}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelier dépannage électrique</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+/* VOICE: atelier technique, précis et calme, comme un banc de mesure de TP
+   IDEA: la planche de schéma imprimée posée sur l'établi, avec le multimètre à côté
+   PICTURE: le schéma multifilaire interactif lui-même, grand, sur papier blanc quadrillé
+   COLOUR and TYPE: papier blanc, bande graphite, jaune sécurité du multimètre, conducteurs à la charte TP EEB, orange pour les pannes ; Barlow + Share Tech Mono pour l'afficheur
+   LAYOUT: onglets Étudiant / Formateur, schéma (2/3) + panneau latéral (1/3), puis relevés et diagnostic */
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f2,#121417);--ink:light-dark(#1b1d21,#e8e9ea);--mut:light-dark(#5d6168,#9aa0a7);--card:light-dark(#fff,#1c1f24);--line:light-dark(#d9dadc,#30353c);--bar:#1b1d21;--yel:#f2c200;--org:#e8590c;--ok:#2e8b3a;--bad:#c92a2a;--soft:light-dark(#f7f7f5,#23272d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+button:hover{border-color:var(--mut)}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+button.pri{background:var(--bar);color:#fff;border-color:var(--bar)}
+:root[data-theme=dark] button.pri{background:var(--yel);color:#1b1d21;border-color:var(--yel)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) button.pri{background:var(--yel);color:#1b1d21;border-color:var(--yel)}}
+select,input,textarea{min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:16px;width:100%}
+textarea{min-height:90px;resize:vertical}
+.top{background:var(--bar);color:#fff;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px max(4vw,16px)}
+.brand b{font-size:22px;font-weight:700;letter-spacing:.2px}.brand span{display:block;color:#b9bdc3;font-size:14px}
+.tabs{display:flex;gap:6px}
+.tabs button{background:transparent;color:#d6d8db;border:1px solid #3a3e45}
+.tabs button[aria-pressed=true]{background:var(--yel);color:#1b1d21;border-color:var(--yel)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;padding:20px max(4vw,16px) 0;max-width:1400px;margin:0 auto}
+.lower{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;padding:20px max(4vw,16px) 40px;max-width:1400px;margin:0 auto}
+@media(max-width:980px){.wrap,.lower{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+h2{font-size:22px;line-height:1.15;margin:0 0 8px}h3{font-size:18px;margin:0 0 10px}
+.bon{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin-bottom:10px}
+.bon h1{font-size:clamp(24px,3vw,34px);line-height:1.08;margin:0;text-wrap:balance}
+.bon .niv{color:var(--mut);font-weight:600}
+.sym{border-left:4px solid var(--org);background:var(--soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:0 0 10px}
+.sym b{display:block;font-size:14px;color:var(--mut)}
+.status{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.chip{font-size:14px;font-weight:600;padding:4px 10px;border-radius:99px;border:1px solid var(--line);background:var(--card)}
+.chip.on{border-color:var(--bad);color:var(--bad)}.chip.off{color:var(--mut)}
+.chip.alert{background:var(--org);color:#fff;border-color:var(--org)}
+.paper{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.paper svg{display:block;width:100%;height:auto;touch-action:manipulation}
+.hint{color:var(--mut);font-size:14px;margin:8px 2px 0}
+svg .w{fill:none;stroke-width:2.2;stroke-linejoin:round}
+svg .s{fill:none;stroke:#111;stroke-width:1.8;stroke-linecap:round}
+svg .tb{fill:#fff;stroke:#111;stroke-width:1.5}
+svg .mech{stroke:#888;stroke-dasharray:4 3;fill:none;stroke-width:1.4}
+svg text{font-family:Barlow,Arial,sans-serif;fill:#1b1d21}
+svg .lb{font-size:14px;font-weight:600}svg .sm{font-size:12px;fill:#555}
+svg .tp{fill:#fff;stroke:#1b1d21;stroke-width:1.6}
+svg .jn{fill:#1b1d21}
+svg .nd{cursor:crosshair}svg .nd:hover .tp{fill:var(--yel)}
+svg .hit{fill:transparent;cursor:pointer}svg .hit:hover{fill:rgba(242,194,0,.16)}
+svg .whit{fill:none;stroke:transparent;stroke-width:14;cursor:pointer}svg .whit:hover{stroke:rgba(232,89,12,.25)}
+svg .flt{fill:none;stroke:var(--org);stroke-width:3;stroke-dasharray:6 4}
+svg .fltw{fill:none;stroke:rgba(232,89,12,.45);stroke-width:10;stroke-linecap:round;stroke-linejoin:round}
+svg .sel{fill:rgba(242,194,0,.22);stroke:#c79c00;stroke-width:2}
+.rot{transform-box:fill-box;transform-origin:center;animation:spin 1.2s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.rot{animation:none}}
+/* multimètre */
+.mm{background:var(--yel);border-radius:18px;padding:14px;color:#1b1d21;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.mm .face{background:#2a2d31;border-radius:12px;padding:12px}
+.lcd{background:#b9c4a6;border-radius:6px;padding:10px 12px;display:flex;justify-content:flex-end;align-items:baseline;gap:8px;min-height:78px;font-family:"Share Tech Mono",monospace;color:#1e2418}
+.lcd span{font-size:clamp(36px,4vw,48px);line-height:1}.lcd small{font-size:20px}
+.lcd.dg{background:#e9a48b;color:#5a1300}.lcd.dg span{font-size:26px}
+.dial{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.dial button{background:#3a3e44;color:#eee;border-color:#4a4f56}
+.dial button[aria-pressed=true]{background:#fff;color:#1b1d21;border-color:#fff}
+.probes{font-size:14px;color:#e8e8e8;margin-top:10px;display:grid;gap:4px}
+.probes i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.pk{background:#111;border:2px solid #ccc}.pr{background:#d01818}
+.mm .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.mm .row button{flex:1 1 130px;background:#fff;border-color:#fff;color:#1b1d21}
+.mm .hold{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600;margin-top:10px;min-height:44px}.mm .hold input{width:22px;height:22px;min-height:0}
+svg .hit{touch-action:none}
+.note{font-size:14px;color:var(--mut);margin:12px 2px 0}
+.side{display:grid;gap:14px;align-content:start}
+.list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.list li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font-size:15px}
+.list li b{color:var(--org)}
+.opts{display:grid;gap:6px;margin:10px 0}
+.opts label{display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer;min-height:44px}
+.opts input{width:auto;min-height:0}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1}
+.seg button[aria-pressed=true]{background:var(--bar);color:#fff;border-color:var(--bar)}
+:root[data-theme=dark] .seg button[aria-pressed=true]{background:var(--yel);color:#1b1d21}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.num{text-align:right;font-family:"Share Tech Mono",monospace;white-space:nowrap}
+td.dg{color:var(--bad);font-weight:700}
+.scroll{overflow-x:auto;max-height:420px;overflow-y:auto}
+.dl{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:6px;margin-bottom:8px}
+@media(max-width:600px){.dl{grid-template-columns:minmax(0,1fr)}}
+.fld{display:grid;gap:4px;margin:10px 0;font-size:14px;color:var(--mut);font-weight:600}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.score{display:flex;align-items:baseline;gap:10px;margin:4px 0 12px}
+.score b{font-size:52px;line-height:1}.score span{color:var(--mut)}
+.ok{color:var(--ok);font-weight:700}.ko{color:var(--bad);font-weight:700}
+.expl{background:var(--soft);border-radius:8px;padding:10px 12px;margin:8px 0;font-size:15px}
+.empty{color:var(--mut);font-size:15px}
+.code{font-family:"Share Tech Mono",monospace;font-size:14px}
+.fs{background:transparent;color:#d6d8db;border:1px solid #3a3e45}
+html:fullscreen{overflow:auto;background:var(--bg)}
+.paper svg{max-height:max(300px,calc(100vh - 16px))}
+.mmh{display:none}
+@media(max-width:980px) and (min-height:561px),(max-height:560px) and (max-width:639px){
+ .side .mm{position:fixed;right:10px;bottom:10px;width:min(300px,calc(100vw - 20px));z-index:20;box-shadow:0 8px 28px rgba(0,0,0,.4)}
+ .mmh{display:flex}
+}
+@media(max-height:560px) and (min-width:640px){
+ .wrap{grid-template-columns:minmax(0,1fr) 236px}
+ .side{position:sticky;top:4px;align-self:start}.side .mm{position:static}.side>.note{display:none}
+}
+@media(max-width:980px),(max-height:600px){
+ .side .mm{padding:8px;border-radius:14px}
+ .mmh{justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;font-weight:700;font-size:14px}
+ .mmh button{min-height:32px;padding:2px 10px;font-size:13px;background:#fff;border-color:#fff;color:#1b1d21}
+ .mm .face{padding:8px}.lcd{min-height:50px;padding:6px 10px}.lcd span{font-size:30px}.lcd small{font-size:16px}
+ .mm .dial{margin-top:6px}.mm .dial button,.mm .row button{min-height:36px;padding:4px 8px;font-size:14px}
+ .mm .row{margin-top:6px}.mm .row button{flex:1 1 100px}
+ .mm .dial button{font-size:13px;padding:4px 2px}
+ .mm .probes{font-size:12px;margin-top:6px}.mm .hold{font-size:12px;min-height:30px;margin-top:4px}
+ .mm.min .face>.dial,.mm.min .probes,.mm.min .row,.mm.min .hold{display:none}
+ .lower{padding-bottom:220px}
+}
+@media(max-height:560px){
+ .top{padding:4px 12px}.brand span{display:none}.brand b{font-size:16px}
+ .tabs button{min-height:34px;padding:4px 10px;font-size:14px}
+ .wrap{padding-top:8px;gap:10px}
+ .bon{margin-bottom:4px}.bon h1{font-size:18px}.bon .niv{font-size:13px}
+ .sym{padding:4px 10px;font-size:14px;margin-bottom:6px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+ .sym.open{display:block}.sym b{display:inline;margin-right:6px}
+ .status{margin-bottom:6px}.chip{font-size:12px;padding:2px 8px}.hint{font-size:12px}
+}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);font-family:Barlow,sans-serif}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><b>Atelier dépannage</b><span>Pannes cachées, multimètre virtuel, correction automatique</span></div>
+  <nav class="tabs" aria-label="Mode">
+    <button class="fs" id="fsb" type="button">Plein écran</button>
+    <button data-mode="etu" aria-pressed="true">Étudiant</button>
+    <button data-mode="for" aria-pressed="false">Formateur</button>
+  </nav>
+</header>
+<main class="wrap">
+  <section>
+    <div class="bon" id="bon"></div>
+    <div id="sym"></div>
+    <div class="status" id="status"></div>
+    <div class="paper"><svg id="sch" role="img" aria-label="Schéma multifilaire interactif"></svg></div>
+    <p class="hint" id="hint"></p>
+  </section>
+  <aside class="side" id="side"></aside>
+</main>
+<section class="lower" id="lower"></section>
+
+<script>
+{
+const COL={ph:'#b22222',n:'#1f5fbf',pe:'#2e8b3a',nav:'#7a3fb0'};
+const RQ=0.002;
+const FT={
+  w:[['coupure','Conducteur coupé'],['serrage','Mauvais serrage (connexion résistante)']],
+  inv:[['hs','Contact HS (ne commute plus)']],
+  bp:[['hs','Contact HS (ne se ferme pas)']],
+  bpnf:[['hs','Contact HS (reste ouvert)']],
+  lamp:[['hs','Lampe HS (filament coupé)'],['cc','Court-circuit dans le luminaire'],['iso','Défaut d’isolement phase / masse']],
+  coil:[['hs','Bobine coupée']],
+  ct:[['hs','Contact HS (ne se ferme pas)'],['soude','Contact soudé (reste fermé)']],
+  f:[['trip','Relais thermique déclenché (95-96 ouvert)']],
+  voy:[['hs','Voyant HS']]
+};
+
+/* ---------- Scénarios (netlist + dessin) ---------- */
+const SC={
+ vv:{name:'Va-et-vient d’un couloir',niv:'Habitat · niveau 3',vb:[960,500],
+  q:{id:'Q1',lab:'Q1  DD 1P+N 10 A 30 mA',In:10,diff:true},
+  demo:[['w3','coupure']],sym:'Le client signale que la lumière du couloir ne s’allume plus depuis l’interrupteur de la chambre (S2), mais elle fonctionne parfois depuis l’entrée.',
+  nodes:{L0:[40,80,'Arrivée L (amont Q1)'],N0:[40,160,'Arrivée N (amont Q1)'],PE0:[40,460,'Barrette de terre PE'],
+   L1:[210,80,'Q1 sortie L'],N1:[210,160,'Q1 sortie N'],
+   S1c:[360,80,'S1 borne commune'],S1a:[450,50,'S1 borne navette 1'],S1b:[450,110,'S1 borne navette 2'],
+   S2a:[650,50,'S2 borne navette 1'],S2b:[650,110,'S2 borne navette 2'],S2c:[740,80,'S2 borne commune'],
+   E1a:[840,220,'E1 borne L (retour)'],E1b:[840,320,'E1 borne N'],E1p:[900,270,'E1 borne PE']},
+  comps:[
+   {id:'Q1',t:'q',n:['L0','L1','N0','N1']},
+   {id:'S1',t:'inv',n:['S1c','S1a','S1b'],sw:0,tag:'S1',lab:[402,28],name:'Interrupteur va-et-vient S1 (entrée)'},
+   {id:'S2',t:'inv',n:['S2c','S2a','S2b'],sw:1,tag:'S2',lab:[698,28],name:'Interrupteur va-et-vient S2 (chambre)'},
+   {id:'E1',t:'lamp',n:['E1a','E1b','E1p'],tag:'E1',lab:[805,276,'end'],name:'Point lumineux E1'},
+   {id:'w1',t:'w',k:'ph',n:['L1','S1c'],name:'Phase Q1 → S1 commun'},
+   {id:'w2',t:'w',k:'nav',n:['S1a','S2a'],name:'Navette 1 (S1 → S2)'},
+   {id:'w3',t:'w',k:'nav',n:['S1b','S2b'],name:'Navette 2 (S1 → S2)'},
+   {id:'w4',t:'w',k:'ph',n:['S2c','E1a'],p:[[840,80]],name:'Retour S2 commun → E1'},
+   {id:'w5',t:'w',k:'n',n:['E1b','N1'],p:[[840,400],[250,400],[250,160]],name:'Neutre E1 → Q1'},
+   {id:'w6',t:'w',k:'pe',n:['PE0','E1p'],p:[[900,460]],name:'Conducteur PE → E1'}]},
+ tl:{name:'Télérupteur 3 boutons d’un couloir de bureaux',niv:'Tertiaire · niveau 3',vb:[960,530],
+  q:{id:'Q1',lab:'Q1  DD 1P+N 10 A 30 mA',In:10,diff:true},
+  demo:[['w3','coupure']],sym:'Couloir du 1er étage : l’éclairage s’allume et s’éteint avec le bouton près de l’escalier (S1), mais les boutons S2 et S3 ne font plus rien.',
+  nodes:{L0:[40,70,'Arrivée L (amont Q1)'],N0:[40,150,'Arrivée N (amont Q1)'],PE0:[40,500,'Barrette de terre PE'],
+   L1:[210,70,'Q1 sortie L'],N1:[210,150,'Q1 sortie N'],
+   JL:[270,70,'Boîte de dérivation : borne phase',1],JN:[600,470,'Boîte de dérivation : borne neutre',1],JPE:[765,500,'Boîte de dérivation : borne PE',1],
+   S1a:[300,230,'S1 borne amont'],S1b:[400,230,'S1 borne aval'],S2a:[300,310,'S2 borne amont'],S2b:[400,310,'S2 borne aval'],S3a:[300,390,'S3 borne amont'],S3b:[400,390,'S3 borne aval'],
+   A1:[560,230,'TL1 borne A1'],A2:[560,330,'TL1 borne A2'],c1:[720,180,'TL1 borne 1'],c2:[720,300,'TL1 borne 2'],
+   E1a:[720,340,'E1 borne L'],E1b:[720,430,'E1 borne N'],E1p:[765,385,'E1 borne PE'],
+   E2a:[850,340,'E2 borne L'],E2b:[850,430,'E2 borne N'],E2p:[895,385,'E2 borne PE']},
+  comps:[
+   {id:'Q1',t:'q',n:['L0','L1','N0','N1']},
+   {id:'S1',t:'bp',n:['S1a','S1b'],tag:'S1',lab:[366,206],name:'Bouton-poussoir S1 (escalier)'},
+   {id:'S2',t:'bp',n:['S2a','S2b'],tag:'S2',lab:[366,286],name:'Bouton-poussoir S2 (milieu)'},
+   {id:'S3',t:'bp',n:['S3a','S3b'],tag:'S3',lab:[366,366],name:'Bouton-poussoir S3 (fond)'},
+   {id:'TL1',t:'coil',kind:'tl',n:['A1','A2'],tag:'TL1',lab:[530,285,'end'],name:'Bobine du télérupteur TL1 (A1-A2)'},
+   {id:'TL1c',t:'ct',own:'TL1',n:['c1','c2'],tag:'TL1',lab:[738,246],name:'Contact du télérupteur TL1 (1-2)'},
+   {id:'E1',t:'lamp',n:['E1a','E1b','E1p'],tag:'E1',lab:[692,391,'end'],name:'Point lumineux E1'},
+   {id:'E2',t:'lamp',n:['E2a','E2b','E2p'],tag:'E2',lab:[822,391,'end'],name:'Point lumineux E2'},
+   {id:'w1',t:'w',k:'ph',n:['L1','JL'],name:'Phase Q1 → boîte de dérivation'},
+   {id:'w2',t:'w',k:'ph',n:['JL','S1a'],p:[[270,230]],name:'Phase boîte → S1'},
+   {id:'w3',t:'w',k:'ph',n:['S1a','S2a'],p:[[285,230],[285,310]],name:'Pont phase S1 → S2'},
+   {id:'w4',t:'w',k:'ph',n:['S2a','S3a'],p:[[285,310],[285,390]],name:'Pont phase S2 → S3'},
+   {id:'w5',t:'w',k:'ph',n:['S1b','A1'],name:'Retour commande S1 → TL1 A1'},
+   {id:'w6',t:'w',k:'ph',n:['S2b','S1b'],p:[[415,310],[415,230]],name:'Pont retour S2 → S1'},
+   {id:'w7',t:'w',k:'ph',n:['S3b','S2b'],p:[[415,390],[415,310]],name:'Pont retour S3 → S2'},
+   {id:'w8',t:'w',k:'ph',n:['JL','c1'],p:[[720,70]],name:'Phase boîte → TL1 borne 1'},
+   {id:'w9',t:'w',k:'ph',n:['c2','E1a'],name:'Retour TL1 borne 2 → E1'},
+   {id:'w10',t:'w',k:'ph',n:['E1a','E2a'],name:'Retour E1 → E2'},
+   {id:'w11',t:'w',k:'n',n:['N1','JN'],p:[[250,150],[250,470]],name:'Neutre Q1 → boîte de dérivation'},
+   {id:'w12',t:'w',k:'n',n:['JN','A2'],p:[[560,470]],name:'Neutre boîte → TL1 A2'},
+   {id:'w13',t:'w',k:'n',n:['JN','E1b'],p:[[720,470]],name:'Neutre boîte → E1'},
+   {id:'w14',t:'w',k:'n',n:['E2b','E1b'],p:[[850,450],[720,450]],name:'Neutre E2 → E1'},
+   {id:'w15',t:'w',k:'pe',n:['PE0','JPE'],name:'PE barrette → boîte de dérivation'},
+   {id:'w16',t:'w',k:'pe',n:['JPE','E1p'],name:'PE boîte → E1'},
+   {id:'w17',t:'w',k:'pe',n:['JPE','E2p'],p:[[895,500]],name:'PE boîte → E2'}]},
+ km:{name:'Commande d’un démarrage direct de moteur',niv:'Industriel · niveau 4',vb:[960,520],
+  q:{id:'Q2',lab:'Q2  1P+N 2 A (commande)',In:2,diff:false},
+  demo:[['KM1c','hs']],sym:'Atelier : le moteur M1 démarre quand on appuie sur Marche, mais il s’arrête dès qu’on relâche le bouton.',
+  nodes:{L0:[40,70,'Arrivée L (amont Q2)'],N0:[40,150,'Arrivée N (amont Q2)'],PE0:[40,500,'Barrette de terre PE'],
+   L1:[210,70,'Q2 sortie L'],N1:[210,150,'Q2 sortie N'],
+   JL:[360,70,'Bornier commande : L',1],JN:[360,480,'Bornier commande : N',1],
+   F95:[360,110,'F1 borne 95'],F96:[360,170,'F1 borne 96'],
+   S11:[360,200,'S1 borne 1'],S12:[360,260,'S1 borne 2'],
+   S23:[360,290,'S2 borne 3'],S24:[360,350,'S2 borne 4'],
+   K13:[470,290,'KM1 borne 13'],K14:[470,350,'KM1 borne 14'],
+   A1:[360,385,'KM1 borne A1'],A2:[360,445,'KM1 borne A2'],
+   K23:[640,200,'KM1 borne 23'],K24:[640,260,'KM1 borne 24'],
+   H1a:[640,385,'H1 borne X1'],H1b:[640,445,'H1 borne X2']},
+  comps:[
+   {id:'Q2',t:'q',n:['L0','L1','N0','N1']},
+   {id:'F1',t:'f',n:['F95','F96'],tag:'F1 95-96',lab:[384,146],name:'Relais thermique F1 (contact 95-96)'},
+   {id:'S1',t:'bpnf',n:['S11','S12'],tag:'S1 arrêt',lab:[384,236],name:'Bouton arrêt S1 (à ouverture)'},
+   {id:'S2',t:'bp',n:['S23','S24'],tag:'S2 marche',lab:[384,326],name:'Bouton marche S2 (à fermeture)'},
+   {id:'KM1c',t:'ct',own:'KM1',n:['K13','K14'],tag:'KM1',lab:[486,326],name:'Contact KM1 13-14 (auto-maintien)'},
+   {id:'KM1',t:'coil',kind:'km',n:['A1','A2'],tag:'KM1',lab:[392,420],name:'Bobine du contacteur KM1 (A1-A2)'},
+   {id:'KM1v',t:'ct',own:'KM1',n:['K23','K24'],tag:'KM1',lab:[658,236],name:'Contact KM1 23-24 (voyant)'},
+   {id:'H1',t:'voy',n:['H1a','H1b'],tag:'H1 marche',lab:[664,420],name:'Voyant de marche H1'},
+   {id:'w1',t:'w',k:'ph',n:['L1','JL'],name:'Phase Q2 → bornier'},
+   {id:'w2',t:'w',k:'ph',n:['JL','F95'],name:'Phase bornier → F1 95'},
+   {id:'w3',t:'w',k:'ph',n:['F96','S11'],name:'F1 96 → S1'},
+   {id:'w4',t:'w',k:'ph',n:['S12','S23'],name:'S1 → S2'},
+   {id:'w5',t:'w',k:'ph',n:['S23','K13'],name:'S2 borne 3 → KM1 13'},
+   {id:'w6',t:'w',k:'ph',n:['K14','S24'],name:'KM1 14 → S2 borne 4'},
+   {id:'w7',t:'w',k:'ph',n:['S24','A1'],name:'S2 borne 4 → KM1 A1'},
+   {id:'w8',t:'w',k:'n',n:['A2','JN'],name:'KM1 A2 → bornier N'},
+   {id:'w9',t:'w',k:'n',n:['N1','JN'],p:[[250,150],[250,480]],name:'Neutre Q2 → bornier'},
+   {id:'w10',t:'w',k:'ph',n:['JL','K23'],p:[[640,70]],name:'Phase bornier → KM1 23'},
+   {id:'w11',t:'w',k:'ph',n:['K24','H1a'],name:'KM1 24 → H1'},
+   {id:'w12',t:'w',k:'n',n:['H1b','JN'],p:[[640,480]],name:'H1 → bornier N'}],
+  extra:()=>{const on=!!S.st.rel.KM1;return `<g transform="translate(820 300)"><circle r="36" fill="${on?'#fff3c4':'#fff'}" stroke="#111" stroke-width="1.8"/><text class="lb" text-anchor="middle" y="-2">M1</text><text class="sm" text-anchor="middle" y="16">3~</text>${on?'<g class="rot"><path d="M0 -46a46 46 0 0 1 40 23" fill="none" stroke="#2e8b3a" stroke-width="3"/><path d="M40 -23l-1 -11m1 11l-11 -2" stroke="#2e8b3a" stroke-width="3" fill="none"/></g>':''}<text class="sm" text-anchor="middle" y="62">${on?'Moteur en marche':'Moteur à l’arrêt'}</text><text class="sm" text-anchor="middle" y="78">(puissance non simulée)</text></g>`}}
+};
+
+/* ---------- État ---------- */
+const S={mode:'etu',sc:'tl',faults:[['w3','coupure']],sym:'',st:null,v:{},probes:[],meter:'V',logs:[],safety:0,diag:[{c:'',t:''}],just:'',result:null,act:'inject',sel:null,trip:'',code:'',loadMsg:'',unlocked:false,owner:null,corr:true,lockMsg:'',forMsg:'',devMem:null};
+const sc=()=>SC[S.sc];
+const P=id=>sc().nodes[id];
+const fmap=()=>Object.fromEntries(S.faults);
+const comp=id=>sc().comps.find(k=>k.id===id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ftypes=k=>(FT[k.t]||[]).filter(x=>x[0]!=='iso'||sc().q.diff);
+const fname=(k,t)=>(FT[k.t].find(x=>x[0]===t)||['',t])[1];
+const cname=k=>k.name||k.id;
+
+function resetState(){const st={sw:{},pr:{},held:{},q:true,rel:{},coil:{}};S.pressing=null;for(const k of sc().comps)if(k.t==='inv')st.sw[k.id]=k.sw||0;S.st=st;S.trip='';S.probes=[];sim()}
+function newSession(){S.logs=[];S.safety=0;S.diag=[{c:'',t:''}];S.just='';S.result=null;resetState()}
+
+/* ---------- Simulation (analyse nodale, régime équivalent résistif) ---------- */
+function edges(ohm){
+ const E=[['S','L0',0.2],['G','N0',0.05],['G','PE0',20]],F=fmap(),st=S.st;
+ if(ohm)E.push(['S','G',0.4]);
+ for(const k of sc().comps){const f=F[k.id],[a,b,p]=k.n;
+  switch(k.t){
+   case 'q':if(st.q)E.push([k.n[0],k.n[1],RQ],[k.n[2],k.n[3],RQ]);break;
+   case 'w':if(f!=='coupure')E.push([a,b,f==='serrage'?300:0.02]);break;
+   case 'inv':if(f!=='hs')E.push([a,st.sw[k.id]?p:b,0.01]);break;
+   case 'bp':if(st.pr[k.id]&&f!=='hs')E.push([a,b,0.01]);break;
+   case 'bpnf':if(!st.pr[k.id]&&f!=='hs')E.push([a,b,0.01]);break;
+   case 'lamp':if(f==='cc')E.push([a,b,0.05]);else if(f!=='hs')E.push([a,b,ohm?37:529]);if(f==='iso')E.push([a,p,40]);break;
+   case 'coil':if(f!=='hs')E.push([a,b,ohm?450:3000]);break;
+   case 'ct':if(f==='soude'||(f!=='hs'&&st.rel[k.own]))E.push([a,b,0.01]);break;
+   case 'f':if(f!=='trip')E.push([a,b,0.01]);break;
+   case 'voy':if(f!=='hs')E.push([a,b,ohm?1.2e5:4.6e4]);break;
+  }}
+ return E;
+}
+function solve(E,fixed,inj){
+ const ids=[...new Set([...Object.keys(sc().nodes),'S','G',...E.flatMap(e=>[e[0],e[1]])])];
+ const unk=ids.filter(i=>!(i in fixed)),ix={};unk.forEach((u,i)=>ix[u]=i);
+ const n=unk.length,A=Array.from({length:n},()=>new Float64Array(n+1));
+ for(let i=0;i<n;i++)A[i][i]+=1e-9;
+ for(const [a,b,R] of E){const g=1/R,ia=ix[a],ib=ix[b];
+  if(ia!==undefined)A[ia][ia]+=g;if(ib!==undefined)A[ib][ib]+=g;
+  if(ia!==undefined&&ib!==undefined){A[ia][ib]-=g;A[ib][ia]-=g}
+  else if(ia!==undefined)A[ia][n]+=g*fixed[b];else if(ib!==undefined)A[ib][n]+=g*fixed[a];}
+ if(inj)for(const k in inj)if(ix[k]!==undefined)A[ix[k]][n]+=inj[k];
+ for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;
+  const t=A[c];A[c]=A[p];A[p]=t;const d=A[c][c];if(!d)continue;
+  for(let r=0;r<n;r++){if(r===c)continue;const f=A[r][c]/d;if(f)for(let k=c;k<=n;k++)A[r][k]-=f*A[c][k]}}
+ const v={...fixed};unk.forEach(u=>{const i=ix[u];v[u]=A[i][n]/A[i][i]});return v;
+}
+function sim(){
+ const c=sc(),F=fmap();
+ for(let it=0;it<20;it++){
+  const v=solve(edges(false),{G:0,S:230});
+  if(S.st.q){const q=c.comps.find(k=>k.t==='q');const IL=(v[q.n[0]]-v[q.n[1]])/RQ,IN=(v[q.n[3]]-v[q.n[2]])/RQ;
+   if(Math.abs(IL)>c.q.In*8){S.st.q=false;S.trip=`${c.q.id} a déclenché : court-circuit (déclencheur magnétique).`;continue}
+   if(c.q.diff&&Math.abs(IL-IN)>0.03){S.st.q=false;S.trip=`${c.q.id} a déclenché : défaut différentiel (fuite à la terre).`;continue}}
+  let ch=false;
+  for(const k of c.comps)if(k.t==='coil'){const on=F[k.id]!=='hs'&&Math.abs(v[k.n[0]]-v[k.n[1]])>160;
+   if(k.kind==='km'){if(!!S.st.rel[k.id]!==on){S.st.rel[k.id]=on;ch=true}}
+   else{if(on&&!S.st.coil[k.id]){S.st.rel[k.id]=!S.st.rel[k.id];ch=true}S.st.coil[k.id]=on}}
+  if(!ch){S.v=v;return}
+ }
+ S.v=solve(edges(false),{G:0,S:230});
+}
+function reading(){
+ if(S.probes.length<2)return null;const [com,red]=S.probes,vl=S.v;
+ if(S.meter==='V'){const v=solve([...edges(false),[com,red,1e7]],{G:0,S:230});return {val:Math.abs(v[red]-v[com]),u:'V'}}
+ if(Math.abs(vl[com])>25||Math.abs(vl[red])>25||Math.abs(vl[red]-vl[com])>5)return {danger:true};
+ const v=solve(edges(true),{[com]:0},{[red]:1e-3});return {val:v[red]/1e-3,u:'R'};
+}
+function fmt(r){
+ if(!r)return ['- - - -',S.meter==='V'?'V~':'Ω'];
+ if(r.danger)return ['TENSION !','mesure interdite'];
+ if(r.u==='V')return [r.val<0.5?'0.0':r.val.toFixed(1),'V~'];
+ const R=r.val,bip=S.meter==='B'&&R<20?' ♪':'';
+ if(R>3e7)return ['OL',S.meter==='B'?'pas de continuité':'Ω'];
+ if(R<1000)return [R.toFixed(R<100?1:0),'Ω'+bip];
+ if(R<1e6)return [(R/1e3).toFixed(R<1e4?2:1),'kΩ'];
+ return [(R/1e6).toFixed(2),'MΩ'];
+}
+function cond(){const c=sc(),p=[`${c.q.id} ${S.st.q?'fermé':'ouvert'}`];
+ for(const k of c.comps){if(k.t==='inv')p.push(`${k.tag} pos. ${S.st.sw[k.id]+1}`);if((k.t==='bp'||k.t==='bpnf')&&S.st.pr[k.id])p.push(`${k.tag.split(' ')[0]} ${S.st.held[k.id]?'maintenu appuyé':'appuyé'}`)}
+ return p.join(' · ')}
+function logMeasure(){const r=reading();if(!r)return;const [a,b]=fmt(r);if(r.danger)S.safety++;
+ S.logs.push({m:{V:'V~',R:'Ω',B:'Continuité'}[S.meter],com:P(S.probes[0])[2],red:P(S.probes[1])[2],txt:r.danger?'Mesure refusée : présence de tension':`${a} ${b}`,dg:!!r.danger,cond:cond()})}
+
+/* ---------- Dessin ---------- */
+function tf(a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy),ang=Math.atan2(dy,dx)*180/Math.PI,v=Math.abs(Math.abs(ang)-90)<1;return {L,t:`translate(${a[0]} ${a[1]}) rotate(${ang})${v?' scale(1 -1)':''}`}}
+function swNO(L,closed,round){const m=L/2;return `<path class="s" d="M0 0H${m-14}M${m+14} 0H${L}"/>`+(round?`<circle class="tb" cx="${m-14}" cy="0" r="3.5"/><circle class="tb" cx="${m+14}" cy="0" r="3.5"/>`:`<path class="s" d="M${m+14} 0V-7"/>`)+`<path class="s" d="M${m-14} 0L${m+15} ${closed?-4:-17}"/>`}
+function swNF(L,closed,round){const m=L/2;return `<path class="s" d="M0 0H${m-14}M${m+14} 0H${L}M${m+14} 0V8H${m+5}"/>`+(round?`<circle class="tb" cx="${m-14}" cy="0" r="3.5"/><circle class="tb" cx="${m+14}" cy="0" r="3.5"/>`:'')+`<path class="s" d="M${m-14} 0L${m+12} ${closed?9:-13}"/>`}
+function act(L,push,from){const m=L/2,y=-25+push;return `<path class="mech" d="M${m} ${from}V${y}"/><path class="s" d="M${m-9} ${y}V${y-7}H${m+9}V${y}"/>`}
+function lampS(L,b,r){const m=L/2,d=r*0.707;return `${b>0?`<circle cx="${m}" cy="0" r="${r+12}" fill="url(#glow)" opacity="${b}"/>`:''}<path class="s" d="M0 0H${m-r}M${m+r} 0H${L}"/><circle cx="${m}" cy="0" r="${r}" fill="${b>0?`rgba(255,206,0,${.3+.6*b})`:'#fff'}" stroke="#111" stroke-width="1.8"/><path class="s" d="M${m-d} ${-d}L${m+d} ${d}M${m-d} ${d}L${m+d} ${-d}"/>`}
+function bright(k){const V=Math.abs((S.v[k.n[0]]||0)-(S.v[k.n[1]]||0));return V<60?0:Math.min(1,(V/230)**2)}
+function drawComp(k){
+ const st=S.st;
+ if(k.t==='w'){const pts=[P(k.n[0]),...(k.p||[]),P(k.n[1])].map(p=>p[0]+','+p[1]).join(' ');return `<polyline class="w" stroke="${COL[k.k]}" points="${pts}"/>`}
+ if(k.t==='q'){const [l0,l1,n0,n1]=k.n.map(P),m=(l0[0]+l1[0])/2,on=st.q,q=sc().q;let s='';
+  for(const [a,b] of [[l0,l1],[n0,n1]]){const y=a[1];s+=`<path class="s" d="M${a[0]} ${y}H${m-22}M${m+22} ${y}H${b[0]}"/><path class="s" d="M${m-22} ${y}L${m+21} ${on?y-4:y-20}"/><path class="s" d="M${m+17} ${y-5}l10 10M${m+27} ${y-5}l-10 10"/>`}
+  const y1=l0[1],y2=n0[1];s+=`<path class="mech" d="M${m} ${y1-(on?3:10)}V${y2-(on?3:10)}"/>`;
+  if(q.diff){const cx=m+50,cy=(y1+y2)/2,ry=(y2-y1)/2+12;s+=`<ellipse cx="${cx}" cy="${cy}" rx="7" ry="${ry}" fill="none" stroke="#111" stroke-width="1.6"/><path class="mech" d="M${m} ${y1-10}V${y1-28}H${cx}V${cy-ry}"/>`}
+  return s+`<text class="lb" x="${l0[0]}" y="${y1-38}">${esc(q.lab)}</text>`}
+ if(k.t==='inv'){const [c,p1,p2]=k.n.map(P),s=Math.sign(p1[0]-c[0]),ci=[c[0]+s*22,c[1]],i1=[p1[0]-s*24,p1[1]],i2=[p2[0]-s*24,p2[1]],t=st.sw[k.id]?i2:i1;
+  return `<path class="s" d="M${c[0]} ${c[1]}H${ci[0]}M${p1[0]} ${p1[1]}H${i1[0]}M${p2[0]} ${p2[1]}H${i2[0]}"/><path class="s" d="M${ci[0]+s*3} ${ci[1]}L${t[0]-s*5} ${t[1]+(t[1]<c[1]?4:-4)}"/>${[ci,i1,i2].map(q=>`<circle class="tb" cx="${q[0]}" cy="${q[1]}" r="3.5"/>`).join('')}`}
+ if(k.t==='coil'){const [a,b]=k.n.map(P),x=a[0],m=(a[1]+b[1])/2,tl=k.kind==='tl',h=tl?24:12,w=tl?16:22,on=k.kind==='km'&&st.rel[k.id];
+  return `<path class="s" d="M${x} ${a[1]}V${m-h}M${x} ${m+h}V${b[1]}"/><rect x="${x-w}" y="${m-h}" width="${2*w}" height="${2*h}" fill="${on?'#fff3c4':'#fff'}" stroke="#111" stroke-width="1.8"/>`+(tl?`<path class="s" d="M${x-10} ${m-9}H${x}V${m+9}H${x+10}"/>`:'')}
+ const [a,b]=k.n.map(P),T=tf(a,b);let inner='';
+ if(k.t==='bp'){const pr=!!st.pr[k.id];inner=swNO(T.L,pr,true)+act(T.L,pr?7:0,pr?-4:-9)}
+ else if(k.t==='bpnf'){const pr=!!st.pr[k.id];inner=swNF(T.L,!pr,true)+act(T.L,pr?6:0,pr?-6:2)}
+ else if(k.t==='ct')inner=swNO(T.L,!!st.rel[k.own],false);
+ else if(k.t==='f')inner=swNF(T.L,true,false)+`<rect x="${T.L/2-8}" y="-34" width="16" height="12" fill="#fff" stroke="#111" stroke-width="1.4"/><path class="s" d="M${T.L/2-5} -25h3v-6h4v6h3" style="stroke-width:1.2"/><path class="mech" d="M${T.L/2} -22V-4"/>`;
+ else if(k.t==='lamp')inner=lampS(T.L,bright(k),19);
+ else if(k.t==='voy')inner=lampS(T.L,bright(k),12);
+ let s=`<g transform="${T.t}">${inner}</g>`;
+ if(k.t==='lamp'){const p=P(k.n[2]),cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2;s+=`<path d="M${cx+(p[0]>cx?19:-19)} ${cy}H${p[0]}" stroke="${COL.pe}" stroke-width="2.2"/>`}
+ return s;
+}
+function bbox(k){const pts=k.n.map(P);const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ if(x1-x0<30){x0-=26;x1+=26}if(y1-y0<30){y0-=30;y1+=16}if(k.t==='q'){y0-=28}return [x0+4,y0,x1-x0-8,y1-y0]}
+function renderSchema(){
+ const c=sc(),[W,H]=c.vb,F=fmap(),reveal=S.mode==='for'||(S.result&&S.corr);let s=`<defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#eef0f2" stroke-width="1"/></pattern><radialGradient id="glow"><stop offset="0" stop-color="#ffd400" stop-opacity=".8"/><stop offset="1" stop-color="#ffd400" stop-opacity="0"/></radialGradient></defs><rect width="${W}" height="${H}" fill="#fff"/><rect width="${W}" height="${H}" fill="url(#grid)"/>`;
+ if(reveal)for(const [id] of S.faults){const k=comp(id);if(!k)continue;if(k.t==='w'){const pts=[P(k.n[0]),...(k.p||[]),P(k.n[1])].map(p=>p[0]+','+p[1]).join(' ');s+=`<polyline class="fltw" points="${pts}"/>`}else{const [x,y,w,h]=bbox(k);s+=`<rect class="flt" x="${x-6}" y="${y-6}" width="${w+12}" height="${h+12}" rx="10"/>`}}
+ if(S.mode==='for'&&S.sel){const k=comp(S.sel);if(k&&k.t!=='w'){const [x,y,w,h]=bbox(k);s+=`<rect class="sel" x="${x-3}" y="${y-3}" width="${w+6}" height="${h+6}" rx="8"/>`}else if(k){const pts=[P(k.n[0]),...(k.p||[]),P(k.n[1])].map(p=>p[0]+','+p[1]).join(' ');s+=`<polyline points="${pts}" fill="none" stroke="rgba(242,194,0,.6)" stroke-width="12" stroke-linejoin="round"/>`}}
+ for(const k of c.comps)if(k.t==='w')s+=drawComp(k);
+ for(const k of c.comps)if(k.t!=='w')s+=drawComp(k);
+ if(c.extra)s+=c.extra();
+ for(const k of c.comps)if(k.tag){const [x,y,an]=k.lab;s+=`<text class="lb" x="${x}" y="${y}" text-anchor="${an||'start'}">${esc(k.tag)}</text>`;if(S.st.held[k.id])s+=`<text class="sm" x="${x}" y="${y+14}" text-anchor="${an||'start'}" style="fill:#9a6b00;font-weight:600">maintenu</text>`}
+ for(const [id,lab] of [['L0','L'],['N0','N'],['PE0','PE']])s+=`<text class="lb" x="28" y="${P(id)[1]+5}" text-anchor="end" fill="${id==='L0'?COL.ph:id==='N0'?COL.n:COL.pe}" style="fill:${id==='L0'?COL.ph:id==='N0'?COL.n:COL.pe}">${lab}</text>`;
+ const inj=S.mode==='for'&&S.act==='inject',operate=!inj;
+ for(const k of c.comps){
+  if(k.t==='w'){if(inj){const pts=[P(k.n[0]),...(k.p||[]),P(k.n[1])].map(p=>p[0]+','+p[1]).join(' ');s+=`<polyline class="whit" data-comp="${k.id}" points="${pts}"><title>${esc(k.name)}</title></polyline>`}continue}
+  const actable=['q','inv','bp','bpnf'].includes(k.t);if(inj||(operate&&actable)){const [x,y,w,h]=bbox(k);s+=`<rect class="hit" data-comp="${k.id}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"><title>${esc(cname(k))}${inj?'':' — cliquer pour manœuvrer'}</title></rect>`}}
+ for(const [id,[x,y,name,j]] of Object.entries(c.nodes)){s+=`<g class="nd" data-node="${id}"><circle cx="${x}" cy="${y}" r="11" fill="transparent"/><circle class="${j?'jn':'tp'}" cx="${x}" cy="${y}" r="${j?4:5}"/><title>${esc(name)}</title></g>`}
+ S.probes.forEach((id,i)=>{const [x,y]=P(id),col=i?'#d01818':'#111';s+=`<circle cx="${x}" cy="${y}" r="10" fill="none" stroke="${col}" stroke-width="3" pointer-events="none"/><rect x="${x+8}" y="${y-26}" width="${i?18:34}" height="16" rx="3" fill="${col}" pointer-events="none"/><text x="${x+(i?17:25)}" y="${y-14}" text-anchor="middle" style="fill:#fff;font-size:11px;font-weight:700" pointer-events="none">${i?'V':'COM'}</text>`});
+ const svg=document.getElementById('sch');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
+}
+
+/* ---------- Correction ---------- */
+function explain(id,t){const k=comp(id),nm=x=>esc(P(x)[2]);
+ if(k.t==='w')return t==='coupure'?`Sous tension, circuit commandé : la tension du réseau (≈ 230 V) se retrouve entre les deux extrémités du conducteur (${nm(k.n[0])} et ${nm(k.n[1])}), alors qu’elle devrait être nulle. Hors tension : OL au continuité-mètre entre ces deux bornes.`:`Sous charge, une chute de tension anormale (plusieurs dizaines de volts) apparaît entre ${nm(k.n[0])} et ${nm(k.n[1])}. Hors tension : quelques centaines d’ohms au lieu de ≈ 0 Ω. Risque d’échauffement de la connexion.`;
+ const ab=`${nm(k.n[0])} et ${nm(k.n[1])}`;
+ const T={lamp:{hs:`La lampe reçoit bien 230 V entre ${ab} quand elle est commandée, mais ne s’allume pas. Hors tension : OL entre ses bornes.`,cc:`${sc().q.id} déclenche dès que la lampe est commandée. Hors tension : ≈ 0 Ω entre ${ab} (au lieu d’une trentaine d’ohms pour une lampe à incandescence froide).`,iso:`Le différentiel déclenche dès que la lampe est commandée. Hors tension : résistance faible entre ${nm(k.n[0])} et ${nm(k.n[2])}. Sur une vraie installation, on confirme au contrôleur d’isolement (500 V).`},
+  coil:{hs:`Lors de l’appui, on mesure bien 230 V entre ${ab}, mais l’appareil ne réagit pas. Hors tension : OL entre A1 et A2 (une bobine saine fait quelques centaines d’ohms).`},
+  ct:{hs:`Le contact devrait être fermé (bobine alimentée) mais on mesure 230 V entre ${ab}. Hors tension et contact actionné manuellement : OL.`,soude:`Le contact reste fermé alors que la bobine n’est plus alimentée : 0 V entre ${ab} et la sortie reste sous tension.`},
+  inv:{hs:`Quelle que soit la position, aucune tension ne sort sur les navettes alors que le commun est sous tension. Hors tension : OL entre le commun et les deux navettes.`},
+  bp:{hs:`Bouton appuyé, on mesure toujours 230 V entre ${ab} au lieu de 0 V. Hors tension, bouton appuyé : OL.`},
+  bpnf:{hs:`Au repos, le bouton devrait conduire : on mesure pourtant 230 V entre ${ab}. Hors tension : OL au repos.`},
+  f:{trip:`Le contact 95-96 est ouvert : 230 V entre ${ab}. Réarmer F1 seulement après avoir cherché la cause de la surcharge.`},
+  voy:{hs:`Le voyant reçoit 230 V entre ${ab} mais reste éteint. Hors tension : OL.`}};
+ return (T[k.t]||{})[t]||''}
+function grade(){
+ const F=S.faults,D=S.diag.filter(d=>d.c);let loc=0,nat=0;const rows=[];
+ for(const [c,t] of F){const d=D.find(x=>x.c===c);const okc=!!d,okt=okc&&d.t===t;if(okc)loc+=8/F.length;if(okt)nat+=6/F.length;rows.push({c,t,d,okc,okt})}
+ const extra=D.filter(d=>!F.some(f=>f[0]===d.c)).length;
+ const n=S.logs.length,meth=n===0?0:n<=6*F.length+4?4:n<=15?2:1,sec=S.safety?0:2;
+ const tot=Math.max(0,Math.round(loc+nat-2*extra)+meth+sec);
+ S.result={tot:Math.min(20,tot),loc:Math.round(loc),nat:Math.round(nat),extra,meth,sec,n,rows};
+}
+
+/* ---------- Code d'exercice ---------- */
+const APPK='atelier-depannage/teeb/v2#k7Qz';
+const te=new TextEncoder(),td=new TextDecoder();
+const b64u=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const ub64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),ch=>ch.charCodeAt(0));
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function pbk(pass,salt,usage){const base=await crypto.subtle.importKey('raw',te.encode(pass),'PBKDF2',false,['deriveBits','deriveKey']);const p={name:'PBKDF2',salt,iterations:120000,hash:'SHA-256'};
+ if(usage)return crypto.subtle.deriveKey(p,base,{name:'AES-GCM',length:256},false,usage);
+ return hex(await crypto.subtle.deriveBits(p,base,256))}
+async function enc(o){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),k=await pbk(APPK,salt,['encrypt']);
+ const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,te.encode(JSON.stringify(o)))),all=new Uint8Array(28+ct.length);all.set(salt);all.set(iv,16);all.set(ct,28);return 'DEP2-'+b64u(all)}
+async function dec(t){t=t.replace(/\s+/g,'');if(t.startsWith('DEP1-'))throw new Error('v1');if(!t.startsWith('DEP2-'))throw new Error('fmt');
+ const all=ub64(t.slice(5)),k=await pbk(APPK,all.slice(0,16),['decrypt']);
+ const o=JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:all.slice(16,28)},k,all.slice(28))));if(!SC[o.s])throw new Error('fmt');return o}
+async function exportCode(){try{const code=await enc({s:S.sc,f:S.faults,y:S.sym,c:S.corr,h:S.owner||devRec()});S.code=code}catch(e){S.code='Génération impossible dans ce navigateur.'}const o=document.getElementById('codeout');if(o)o.value=S.code}
+/* ---------- Code formateur ---------- */
+function devRec(){try{const v=localStorage.getItem('dep-formateur');if(v)return JSON.parse(v)}catch(e){}return S.devMem}
+function saveDev(r){S.devMem=r;try{localStorage.setItem('dep-formateur',JSON.stringify(r))}catch(e){}}
+async function match(code,rec){return !!rec&&await pbk(code,ub64(rec.s))===rec.h}
+function abandon(){S.faults=[];S.owner=null;S.sym='';S.corr=true;S.sel=null;resetState()}
+async function unlock(code){
+ const dev=devRec();
+ if(S.owner&&await match(code,S.owner)){if(!dev)saveDev(S.owner);S.unlocked=true;return ''}
+ if(dev){if(!await match(code,dev))return 'Code incorrect.';S.unlocked=true;
+  if(S.owner){abandon();return 'L’exercice chargé a été créé avec un autre code formateur : il a été fermé, vous partez d’un exercice vierge.'}return ''}
+ if(code.length<4)return 'Choisissez un code d’au moins 4 caractères.';
+ const salt=crypto.getRandomValues(new Uint8Array(16));saveDev({s:b64u(salt),h:await pbk(code,salt)});S.unlocked=true;
+ if(S.owner){abandon();return 'Code créé. L’exercice chargé appartenait à un autre formateur : il a été fermé.'}return ''}
+function renderLock(){const known=!!(devRec()||S.owner);
+ document.getElementById('side').innerHTML=`<div class="card"><h3>Accès formateur</h3><p class="note" style="margin-top:0">${known?'Entrez votre code formateur pour voir et modifier les pannes.':'Première visite sur cet appareil : choisissez votre code formateur. Il protège les exercices que vous générez.'}</p><form id="lockf"><label class="fld">Code formateur<input id="lockin" type="password" autocomplete="off" required></label><div class="btns"><button class="pri" type="submit">${known?'Déverrouiller':'Créer mon code'}</button></div></form>${S.lockMsg?`<p class="note ko">${esc(S.lockMsg)}</p>`:''}<p class="note">Étudiant ? Revenez sur l’onglet Étudiant : vos mesures sont conservées.</p></div>`;
+ document.getElementById('lower').innerHTML='';}
+
+/* ---------- Panneaux ---------- */
+function render(){
+ const c=sc(),etu=S.mode!=='for';
+ document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===(S.mode==='lock'?'for':S.mode)));
+ document.getElementById('bon').innerHTML=`<h1>${esc(c.name)}</h1><span class="niv">${esc(c.niv)}</span>`;
+ document.getElementById('sym').innerHTML=`<p class="sym${S.symOpen?' open':''}" title="Cliquer pour afficher ou réduire"><b>${etu?'Bon de travail : ce que signale le client':'Symptôme affiché à l’étudiant'}</b>${esc(S.sym||'Constatez le dysfonctionnement, puis localisez la panne par des mesures.')}</p>`;
+ const chips=[`<span class="chip ${S.st.q?'on':'off'}">${c.q.id} ${S.st.q?'fermé : circuit sous tension':'ouvert : circuit hors tension'}</span>`];
+ if(S.trip)chips.push(`<span class="chip alert">${esc(S.trip)} Cliquez sur ${c.q.id} pour réarmer.</span>`);
+ if(!etu)chips.push(`<span class="chip">${S.faults.length} panne${S.faults.length>1?'s':''} injectée${S.faults.length>1?'s':''}</span>`);
+ document.getElementById('status').innerHTML=chips.join('');
+ document.getElementById('hint').textContent=etu?'Cliquez une borne pour poser la pointe noire (COM), puis une autre pour la pointe rouge. Cliquez un appareil (disjoncteur, interrupteur) pour le manœuvrer. Un bouton-poussoir reste fermé tant que vous appuyez dessus et revient seul au repos ; Maj + clic le maintient appuyé pour mesurer (Maj + clic à nouveau pour le relâcher).':S.act==='inject'?'Cliquez un appareil ou un conducteur pour y injecter une panne. Les pannes apparaissent en orange (invisibles pour l’étudiant).':'Mode manœuvre : vérifiez le symptôme comme le fera l’étudiant. Un bouton-poussoir revient au repos au relâchement ; Maj + clic le maintient appuyé.';
+ renderSchema();
+ S.mode==='lock'?renderLock():etu?renderEtu():renderFor();
+}
+function meterHTML(){const r=reading(),[a,b]=fmt(r);
+ return `<div class="mm${S.mmMin?' min':''}"><div class="mmh"><span>Multimètre</span><button id="mmin" type="button">${S.mmMin?'Agrandir':'Réduire'}</button></div><div class="face"><div class="lcd${r&&r.danger?' dg':''}" aria-live="polite"><span>${a}</span><small>${b}</small></div>
+ <div class="dial">${[['V','V~'],['R','Ω'],['B','Continuité']].map(([k,l])=>`<button data-meter="${k}" aria-pressed="${S.meter===k}">${l}</button>`).join('')}</div>
+ <div class="probes"><div><i class="pk"></i>COM : <b>${S.probes[0]?esc(P(S.probes[0])[2]):'à poser'}</b></div><div><i class="pr"></i>V/Ω : <b>${S.probes[1]?esc(P(S.probes[1])[2]):'à poser'}</b></div></div></div>
+ <label class="hold"><input type="checkbox" id="holdm"${S.holdMode?' checked':''}> Maintenir les boutons-poussoirs appuyés au clic (utile sur tablette)</label>
+ <div class="row"><button id="note"${S.probes.length<2?' disabled':''}>Noter la mesure</button><button id="clr">Retirer les pointes</button></div></div>
+ <p class="note">Chaque mesure est notée automatiquement quand la 2e pointe est posée. Après une manœuvre, cliquez « Noter la mesure » pour relever la nouvelle valeur. Résistance et continuité : seulement circuit consigné (${c().q.id} ouvert) et hors tension, sinon la mesure est refusée et comptée comme erreur de sécurité.</p>`}
+function c(){return sc()}
+function renderEtu(){
+ const cc=sc();
+ document.getElementById('side').innerHTML=meterHTML();
+ const logs=S.logs.length?`<div class="scroll"><table class="stack"><thead><tr><th>N°</th><th>Calibre</th><th>COM</th><th>V/Ω</th><th>Lecture</th><th>Conditions</th></tr></thead><tbody>${S.logs.map((l,i)=>`<tr><td>${i+1}</td><td>${l.m}</td><td>${esc(l.com)}</td><td>${esc(l.red)}</td><td class="num${l.dg?' dg':''}">${esc(l.txt)}</td><td>${esc(l.cond)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">Aucune mesure pour l’instant. Posez les deux pointes sur des bornes du schéma.</p>';
+ const opts=sel=>`<option value="">Élément en défaut…</option><optgroup label="Appareils">${cc.comps.filter(k=>k.t!=='w'&&k.t!=='q').map(k=>`<option value="${k.id}"${sel===k.id?' selected':''}>${esc(cname(k))}</option>`).join('')}</optgroup><optgroup label="Conducteurs">${cc.comps.filter(k=>k.t==='w').map(k=>`<option value="${k.id}"${sel===k.id?' selected':''}>${esc(k.name)}</option>`).join('')}</optgroup>`;
+ const diag=S.result?resultHTML():`<h3>Diagnostic</h3>${S.diag.map((d,i)=>{const k=d.c&&comp(d.c);return `<div class="dl"><select data-dc="${i}" aria-label="Élément en défaut">${opts(d.c)}</select><select data-dt="${i}" aria-label="Nature de la panne"${k?'':' disabled'}><option value="">Nature de la panne…</option>${k?ftypes(k).map(([v,l])=>`<option value="${v}"${d.t===v?' selected':''}>${esc(l)}</option>`).join(''):''}</select><button data-dx="${i}" aria-label="Retirer cette ligne">Retirer</button></div>`}).join('')}
+  <button id="addl">Ajouter une panne suspectée</button>
+  <label class="fld">Justification : quelles mesures prouvent la panne ?<textarea id="just">${esc(S.just)}</textarea></label>
+  <div class="btns"><button id="valid" class="pri">Valider le diagnostic</button></div>`;
+ document.getElementById('lower').innerHTML=`<div class="card"><h3>Relevés de mesures (${S.logs.length})</h3>${logs}</div>
+ <div style="display:grid;gap:20px;align-content:start"><div class="card">${diag}</div>
+ <div class="card"><h3>Changer d’exercice</h3><label class="fld">Code donné par le formateur<input id="codein" class="code" placeholder="DEP2-…" autocomplete="off"></label><div class="btns"><button id="load">Charger l’exercice</button></div>${S.loadMsg?`<p class="note">${esc(S.loadMsg)}</p>`:''}
+ <label class="fld">Ou entraînement libre : panne aléatoire sur<select id="rsc">${Object.entries(SC).map(([k,v])=>`<option value="${k}"${k===S.sc?' selected':''}>${esc(v.name)}</option>`).join('')}</select></label><div class="btns"><button id="rnd">Nouvelle panne aléatoire</button></div></div></div>`;
+}
+function resultHTML(){const r=S.result;
+ return `<h3>Correction</h3><div class="score"><b>${r.tot}</b><span>/ 20</span></div>
+ <table class="stack"><thead><tr><th>Critère</th><th>Points</th></tr></thead><tbody>
+ <tr><td>Localisation de l’élément en défaut</td><td class="num">${r.loc} / 8</td></tr>
+ <tr><td>Nature de la panne</td><td class="num">${r.nat} / 6</td></tr>
+ <tr><td>Méthode : ${r.n} mesure${r.n>1?'s':''} relevée${r.n>1?'s':''}</td><td class="num">${r.meth} / 4</td></tr>
+ <tr><td>Sécurité : ${S.safety} mesure${S.safety>1?'s':''} de résistance sous tension</td><td class="num">${r.sec} / 2</td></tr>
+ ${r.extra?`<tr><td>Éléments accusés à tort : ${r.extra}</td><td class="num">−${2*r.extra}</td></tr>`:''}</tbody></table>
+ ${S.corr?r.rows.map(x=>{const k=comp(x.c);return `<div class="expl"><b>Panne réelle : ${esc(cname(k))} — ${esc(fname(k,x.t))}</b><br>Votre diagnostic : ${x.d?`<span class="${x.okc?'ok':'ko'}">${x.okc?'bon élément':'autre élément'}</span>, <span class="${x.okt?'ok':'ko'}">${x.okt?'bonne nature':'nature à revoir'}</span>`:'<span class="ko">non trouvée</span>'}<br>${explain(x.c,x.t)}</div>`}).join('')+'<p class="note">Les pannes sont maintenant surlignées en orange sur le schéma. La justification écrite n’est pas notée automatiquement : elle figure dans le compte rendu pour le formateur.</p>':'<p class="note">Votre formateur a choisi de ne pas afficher la correction détaillée : envoyez-lui votre compte rendu.</p>'}
+ <div class="btns"><button id="copyrep" class="pri">Copier le compte rendu</button>${S.corr?'<button id="again">Recommencer cet exercice</button>':''}</div><p class="note" id="copymsg"></p>`}
+function renderFor(){
+ const cc=sc(),k=S.sel&&comp(S.sel);
+ let ed='<p class="empty">Cliquez un appareil ou un conducteur sur le schéma.</p>';
+ if(k){const types=ftypes(k),cur=fmap()[k.id];ed=types.length?`<p><b>${esc(cname(k))}</b></p><div class="opts">${types.map(([v,l])=>`<label><input type="radio" name="ft" value="${v}"${cur===v?' checked':''}> ${esc(l)}</label>`).join('')}</div><div class="btns"><button id="inj" class="pri">${cur?'Modifier la panne':'Injecter la panne'}</button>${cur?'<button id="rmf">Retirer</button>':''}</div>${S.faults.length>=2&&!cur?'<p class="note">Deux pannes maximum dans cette maquette : retirez-en une d’abord.</p>':''}`:`<p><b>${esc(cname(k))}</b></p><p class="empty">Pas de panne prévue sur cet élément dans la maquette.</p>`}
+ document.getElementById('side').innerHTML=`${S.forMsg?`<div class="card"><p class="note" style="margin:0">${esc(S.forMsg)}</p></div>`:''}<div class="card"><h3>Clic sur le schéma</h3><div class="seg"><button data-act="inject" aria-pressed="${S.act==='inject'}">Injecter une panne</button><button data-act="operate" aria-pressed="${S.act==='operate'}">Manœuvrer</button></div><div class="btns"><button id="lock">Verrouiller l’espace formateur</button></div></div>
+ <div class="card"><h3>Élément sélectionné</h3>${ed}</div>
+ <div class="card"><h3>Pannes injectées</h3>${S.faults.length?`<ul class="list">${S.faults.map(([id,t])=>{const kk=comp(id);return `<li><span><b>${esc(kk.tag||'')}</b> ${esc(cname(kk))}<br><small>${esc(fname(kk,t))}</small></span><button data-rm="${id}" aria-label="Retirer la panne">Retirer</button></li>`}).join('')}</ul>`:'<p class="empty">Aucune panne : l’installation fonctionne normalement.</p>'}<div class="btns"><button id="frnd">Panne aléatoire</button></div></div>`;
+ document.getElementById('lower').innerHTML=`<div class="card"><h3>Exercice</h3><label class="fld">Installation<select id="scsel">${Object.entries(SC).map(([kk,v])=>`<option value="${kk}"${kk===S.sc?' selected':''}>${esc(v.name)} (${esc(v.niv)})</option>`).join('')}</select></label>
+ <label class="fld">Symptôme décrit par le client (bon de travail)<textarea id="symin">${esc(S.sym)}</textarea></label>
+ <div class="opts" style="margin:4px 0"><label><input type="checkbox" id="corr"${S.corr?' checked':''}> Montrer la correction détaillée à l’étudiant après son diagnostic</label></div>
+ <div class="btns"><button id="toetu" class="pri">Tester en tant qu’étudiant</button></div><p class="note">Passer en mode étudiant verrouille l’espace formateur : votre code sera redemandé.</p></div>
+ <div class="card"><h3>Code à donner aux étudiants</h3><p class="note" style="margin-top:0">Le code contient l’installation, les pannes et le symptôme, chiffrés : la panne ne s’y lit pas. Seul votre code formateur rouvre l’exercice dans cet onglet. L’étudiant le colle dans « Changer d’exercice ».</p><input id="codeout" class="code" readonly value="Génération…" aria-label="Code d’exercice"><div class="btns"><button id="copy">Copier le code</button></div><p class="note" id="copymsg"></p></div>`;
+ exportCode();
+}
+
+/* ---------- Actions ---------- */
+function randomFault(){const cands=sc().comps.flatMap(k=>ftypes(k).map(t=>[k.id,t[0]]));S.faults=[cands[Math.floor(Math.random()*cands.length)]];S.sym=''}
+function operate(id){const k=comp(id),st=S.st;
+ if(k.t==='q'){st.q=!st.q;if(st.q)S.trip=''}else if(k.t==='inv')st.sw[id]=st.sw[id]?0:1;else if(k.t==='bp'||k.t==='bpnf'){st.pr[id]=!st.pr[id];st.held[id]=st.pr[id]}else return;
+ sim();render()}
+async function copy(txt){const m=document.getElementById('copymsg');try{await navigator.clipboard.writeText(txt);if(m)m.textContent='Copié.'}catch(e){if(m)m.textContent='Copie refusée par le navigateur : sélectionnez le texte et copiez-le à la main.'}}
+function report(){const r=S.result,cc=sc();return [`Compte rendu de dépannage — ${cc.name}`,`Note : ${r.tot}/20 (localisation ${r.loc}/8, nature ${r.nat}/6, méthode ${r.meth}/4, sécurité ${r.sec}/2)`,'',`Diagnostic :`,...S.diag.filter(d=>d.c).map(d=>{const k=comp(d.c);return `- ${cname(k)} : ${d.t?fname(k,d.t):'nature non précisée'}`}),'',`Justification : ${S.just||'(vide)'}`,'',`Relevés (${S.logs.length}) :`,...S.logs.map((l,i)=>`${i+1}. ${l.m} entre ${l.com} et ${l.red} : ${l.txt} [${l.cond}]`)].join('\n')}
+
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;const m=b.dataset.mode;S.sel=null;S.forMsg='';
+ if(m==='etu'){if(S.mode==='etu')return;if(S.mode==='for'){S.unlocked=false;newSession()}S.mode='etu'}
+ else{if(S.mode==='for')return;if(S.unlocked){S.mode='for';S.result=null;resetState()}else{S.mode='lock';S.lockMsg=''}}
+ render()});
+document.getElementById('side').addEventListener('submit',async e=>{e.preventDefault();const inp=document.getElementById('lockin'),btn=e.target.querySelector('button');if(btn){btn.disabled=true;btn.textContent='Vérification…'}
+ try{const msg=await unlock(inp.value);if(S.unlocked){S.mode='for';S.result=null;S.forMsg=msg;S.probes=[];sim()}else S.lockMsg=msg}catch(err){S.lockMsg='Vérification impossible dans ce navigateur.'}render()});
+document.getElementById('sch').addEventListener('click',e=>{
+ const nd=e.target.closest('[data-node]'),cp=e.target.closest('[data-comp]');
+ if(nd&&S.mode==='etu'){const id=nd.dataset.node;if(S.probes.length>=2)S.probes=[id];else if(S.probes[0]!==id)S.probes.push(id);if(S.probes.length===2)logMeasure();render();return}
+ if(!cp)return;const id=cp.dataset.comp;
+ if(S.mode==='for'&&S.act==='inject'){S.sel=id;render();return}
+ const k=comp(id);if(k&&(k.t==='bp'||k.t==='bpnf')&&!(e.shiftKey||S.holdMode))return;
+ operate(id)});
+document.getElementById('sch').addEventListener('pointerdown',e=>{
+ if(e.button||e.shiftKey||S.holdMode||(S.mode==='for'&&S.act==='inject'))return;
+ const cp=e.target.closest('[data-comp]'),k=cp&&comp(cp.dataset.comp);if(!k||(k.t!=='bp'&&k.t!=='bpnf'))return;
+ e.preventDefault();S.st.held[k.id]=false;S.st.pr[k.id]=true;S.pressing=k.id;sim();render()});
+const release=()=>{if(!S.pressing)return;S.st.pr[S.pressing]=false;S.pressing=null;sim();render()};
+addEventListener('pointerup',release);addEventListener('pointercancel',release);addEventListener('blur',release);
+document.getElementById('side').addEventListener('change',e=>{if(e.target.id==='holdm')S.holdMode=e.target.checked});
+document.getElementById('side').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.meter){S.meter=t.dataset.meter;if(S.probes.length===2)logMeasure();render()}
+ else if(t.id==='note'){logMeasure();render()}
+ else if(t.id==='clr'){S.probes=[];render()}
+ else if(t.id==='mmin'){S.mmMin=!S.mmMin;render()}
+ else if(t.dataset.act){S.act=t.dataset.act;S.sel=null;resetState();render()}
+ else if(t.id==='inj'){const v=document.querySelector('input[name=ft]:checked');if(!v)return;const cur=fmap()[S.sel];if(!cur&&S.faults.length>=2)return;S.faults=S.faults.filter(f=>f[0]!==S.sel).concat([[S.sel,v.value]]);resetState();render()}
+ else if(t.id==='rmf'){S.faults=S.faults.filter(f=>f[0]!==S.sel);resetState();render()}
+ else if(t.dataset.rm){S.faults=S.faults.filter(f=>f[0]!==t.dataset.rm);resetState();render()}
+ else if(t.id==='lock'){S.unlocked=false;S.mode='etu';S.forMsg='';newSession();render()}
+ else if(t.id==='frnd'){randomFault();S.sel=S.faults[0][0];resetState();render()}});
+const low=document.getElementById('lower');
+low.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.id==='addl'){S.diag.push({c:'',t:''});render()}
+ else if(t.dataset.dx){S.diag.splice(+t.dataset.dx,1);if(!S.diag.length)S.diag=[{c:'',t:''}];render()}
+ else if(t.id==='valid'){if(!S.diag.some(d=>d.c)){t.textContent='Choisissez au moins un élément';return}grade();render()}
+ else if(t.id==='again'){newSession();render()}
+ else if(t.id==='copyrep')copy(report());
+ else if(t.id==='copy')copy(S.code);
+ else if(t.id==='toetu'){S.mode='etu';S.unlocked=false;S.sel=null;newSession();render();scrollTo({top:0,behavior:'smooth'})}
+ else if(t.id==='load'){t.disabled=true;dec(document.getElementById('codein').value).then(o=>{S.sc=o.s;S.faults=(o.f||[]).filter(f=>SC[o.s].comps.some(k=>k.id===f[0]));S.sym=o.y||'';S.corr=o.c!==false;S.owner=o.h||null;S.unlocked=false;S.loadMsg='Exercice chargé.';newSession();render()}).catch(err=>{S.loadMsg=err&&err.message==='v1'?'Ce code est dans l’ancien format (DEP1-), lisible par tous : demandez un nouveau code DEP2- à votre formateur.':'Code non reconnu : vérifiez qu’il commence par DEP2- et qu’il est complet.';render()})}
+ else if(t.id==='rnd'){S.sc=document.getElementById('rsc').value;randomFault();S.owner=null;S.corr=true;S.unlocked=false;S.loadMsg='Panne aléatoire tirée : constatez d’abord le symptôme.';newSession();render()}});
+low.addEventListener('change',e=>{const t=e.target;
+ if(t.dataset.dc!==undefined){S.diag[+t.dataset.dc]={c:t.value,t:''};render()}
+ else if(t.dataset.dt!==undefined){S.diag[+t.dataset.dt].t=t.value}
+ else if(t.id==='corr'){S.corr=t.checked;exportCode()}
+ else if(t.id==='scsel'){S.sc=t.value;S.faults=sc().demo.map(f=>[...f]);S.sel=null;S.sym=sc().sym;resetState();render()}});
+low.addEventListener('input',e=>{const t=e.target;if(t.id==='just')S.just=t.value;else if(t.id==='symin'){S.sym=t.value;clearTimeout(S.tm);S.tm=setTimeout(exportCode,400)}});
+
+document.getElementById('sym').addEventListener('click',()=>{S.symOpen=!S.symOpen;document.querySelector('.sym').classList.toggle('open',S.symOpen)});
+const fsb=document.getElementById('fsb');
+fsb.addEventListener('click',async()=>{
+ if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return}
+ try{if(!document.fullscreenEnabled)throw 0;await document.documentElement.requestFullscreen()}
+ catch(e){let w=null;try{w=window.open(location.href,'_blank')}catch(_){}if(!w)fsb.textContent='Plein écran bloqué : ouvrez la page dans un nouvel onglet'}});
+document.addEventListener('fullscreenchange',()=>{fsb.textContent=document.fullscreenElement?'Quitter le plein écran':'Plein écran'});
+S.mmMin=matchMedia('(max-height:560px) and (max-width:639px)').matches;
+S.sym=sc().sym;newSession();render();
+}
+</script>
+</body>
+</html>
