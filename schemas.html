@@ -16,6 +16,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#e6e3dc,#18191b);--panel:light-dark(#f7f6f2,#232427);--ink:light-dark(#1b1b1b,#ecebe7);--mute:light-dark(#5d5b55,#a9a7a0);--line:light-dark(#cfcbc1,#3a3b3f);--acc:#f2c21b;--acc-ink:#1b1b1b;--paper:#fdfdfb;--f:'IBM Plex Sans',system-ui,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+html{scrollbar-gutter:stable}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--f);overflow-x:clip}
 button,select,input,textarea{font:inherit;color:inherit}
 button{min-height:36px;padding:6px 12px;border:1px solid var(--line);background:var(--panel);border-radius:8px;cursor:pointer}
@@ -607,12 +608,12 @@ function fit(){if(!S)return;const sh=$('sheet'),aw=sh.parentElement.clientWidth-
   const h=Math.max(innerWidth<=900?Math.min(560,Math.max(360,innerHeight-90)):300,ah);let mx=0,my=0;const ext=p=>{mx=Math.max(mx,p[0]);my=Math.max(my,p[1])};
   for(const c of S.comps){const b=T[c.type].bbox;for(const q of[[b[0],b[1]],[b[2],b[3]],[b[0],b[3]],[b[2],b[1]]]){const r=rotP(q,c.rot);ext([c.x+r[0],c.y+r[1]])}}
   for(const w of S.wires)w.pts.forEach(ext);
-  const nw=Math.max(40,Math.ceil(mx)+3),nh=Math.max(26,Math.ceil(my)+5);U.zoom=Math.max(0.25,Math.min(2.2,aw/(nw*G),h/(nh*G)));
-  W=Math.max(nw,Math.floor(aw/(G*U.zoom)));H=Math.max(nh,Math.floor(h/(G*U.zoom)))}
+  const nw=Math.max(40,Math.ceil(mx)+3),nh=Math.max(26,Math.ceil(my)+5);U.zoom=Math.max(0.25,Math.min(2.2,(aw-4)/(nw*G),h/(nh*G)));
+  W=Math.max(nw,Math.floor((aw-4)/(G*U.zoom)));H=Math.max(nh,Math.floor(h/(G*U.zoom)))}
 function panels(){document.body.classList.toggle('nopal',!!U.nopal);document.body.classList.toggle('noside',!!U.noside);$('tpal').classList.toggle('on',!U.nopal);$('tside').classList.toggle('on',!U.noside);try{localStorage.setItem('atelier-panneaux',JSON.stringify([!!U.nopal,!!U.noside]))}catch{}if(U.fit)fit();render()}
 $('tpal').onclick=()=>{U.nopal=!U.nopal;panels()};$('tside').onclick=()=>{U.noside=!U.noside;panels()};
 let rzT=0;const refit=()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if(U.fit){fit();renderSheet()}},80)};
-window.addEventListener('resize',refit);if(window.ResizeObserver)new ResizeObserver(refit).observe($('sheet').parentElement);
+window.addEventListener('resize',refit);let rzW=0;if(window.ResizeObserver)new ResizeObserver(en=>{const w=Math.round(en[0].contentRect.width);if(Math.abs(w-rzW)>24){rzW=w;refit()}}).observe(document.documentElement);
 document.addEventListener('fullscreenchange',()=>{$('fs').textContent=document.fullscreenElement?'Quitter le plein écran':'Plein écran';U.fit=true;refit()});
 $('fs').onclick=()=>{if(document.fullscreenElement){document.exitFullscreen();return}const el=document.documentElement;
   if(document.fullscreenEnabled&&el.requestFullscreen)el.requestFullscreen().catch(()=>window.open(location.href,'_blank'));else window.open(location.href,'_blank')};
